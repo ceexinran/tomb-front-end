@@ -1482,7 +1482,7 @@ legend {
   transform-origin: center;
 }
 .plots.is-focused .map-place:not(.focused-place) {
-  opacity: 0.16;
+  opacity: 0;
   pointer-events: none;
 }
 .plots.is-focused .focused-place {
@@ -5172,7 +5172,7 @@ legend {
     transform: translateY(25px);
   }
   .home-bg .portal.garden {
-    transform: translateY(-20px);
+    transform: translateY(-45px);
   }
   .home-bg .portal.sea:hover {
     transform: translateY(-27px);
@@ -5181,7 +5181,7 @@ legend {
     transform: translateY(18px);
   }
   .home-bg .portal.garden:hover {
-    transform: translateY(-27px);
+    transform: translateY(-52px);
   }
 }
 /* Lower the middle entrance and remove the decorative route. */
@@ -5719,4 +5719,1433 @@ legend {
   .scene .rituals button .ritual-sparkle {
     font-size: 28px;
   }
+}
+
+/* Photo and writing sit side by side on the creation stone. */
+.scene .stone-create-attachments {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex: none;
+}
+.scene .stone-create-attachments .stone-create-photo,
+.scene .stone-create.has-photo .stone-create-attachments .stone-create-photo,
+.scene .stone-create-writing {
+  box-sizing: border-box;
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 93px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  background: transparent url("/chalk-photo-frame.svg") center/100% 100%
+    no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+.scene .stone-create-attachments .stone-create-photo img {
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  object-fit: cover;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.scene
+  .stone-create.has-photo
+  .stone-create-attachments
+  .stone-create-photo::after {
+  display: none;
+}
+.scene .stone-create-writing:focus-visible,
+.scene .stone-create-photo:focus-within {
+  outline: 2px solid #708d7a;
+  outline-offset: 3px;
+}
+.writing-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 42%;
+  pointer-events: none;
+}
+.writing-lines i {
+  display: block;
+  height: 1px;
+  background: #779986;
+  opacity: 0.85;
+}
+.writing-lines i:nth-child(2) {
+  width: 85%;
+}
+.writing-lines i:nth-child(4) {
+  width: 65%;
+}
+.writing-filled {
+  position: absolute;
+  right: 11px;
+  top: 10px;
+  color: #72947c;
+  font-size: 12px;
+}
+.description-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(52, 75, 67, 0.48);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.description-sheet {
+  position: relative;
+  width: min(480px, 94vw);
+  height: min(550px, 75dvh);
+  padding: 54px 30px 28px;
+  background: repeating-linear-gradient(
+    to bottom,
+    #fffefa 0,
+    #fffefa 33px,
+    #c7d9da 33px,
+    #c7d9da 34px
+  );
+  box-shadow: 0 16px 35px #2f453b55;
+  transform: rotate(-1deg);
+  display: flex;
+  flex-direction: column;
+}
+.description-sheet textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #425e57;
+  font:
+    20px/34px "Patrick Hand",
+    cursive;
+  padding: 0;
+  white-space: pre-wrap;
+}
+.description-close,
+.description-done {
+  border: 0;
+  background: transparent;
+  color: #557363;
+  font-family: "Patrick Hand", cursive;
+  cursor: pointer;
+}
+.description-close {
+  position: absolute;
+  right: 15px;
+  top: 10px;
+  font-size: 28px;
+}
+.description-done {
+  align-self: flex-end;
+  font-size: 18px;
+  margin-top: 12px;
+}
+@media (max-height: 700px), (max-width: 600px) {
+  .scene .stone-create-attachments .stone-create-photo,
+  .scene .stone-create.has-photo .stone-create-attachments .stone-create-photo,
+  .scene .stone-create-writing {
+    width: 65px;
+    height: 70px;
+  }
+  .scene .stone-create-attachments {
+    gap: 14px;
+  }
+  .description-sheet {
+    height: min(460px, 75dvh);
+  }
+}
+
+/* Lower the attachments and anchor the final choices together. */
+.scene .stone-create-attachments {
+  margin-top: 12px;
+}
+.scene .stone-create-attachments .stone-create-photo,
+.scene .stone-create.has-photo .stone-create-attachments .stone-create-photo {
+  transform: rotate(-3deg);
+}
+.scene .stone-create-writing {
+  transform: rotate(3deg);
+}
+.scene .stone-create-writing .writing-lines i {
+  height: 2px;
+  border-radius: 2px;
+  background: #698475;
+  opacity: 1;
+}
+.scene .stone-create-sign {
+  margin-top: auto;
+  margin-bottom: 0;
+  padding-top: 18px;
+}
+.scene .stone-create-submit {
+  margin-top: 18px;
+}
+@media (max-height: 700px) {
+  .scene .stone-create-attachments {
+    margin-top: 8px;
+  }
+  .scene .stone-create-sign {
+    padding-top: 12px;
+  }
+  .scene .stone-create-submit {
+    margin-top: 12px;
+  }
+}
+
+/* A little more breathing room at the top of the stone. */
+.scene .stone-create-attachments {
+  margin-top: 22px;
+}
+.scene .stone-create-close {
+  top: 11%;
+}
+@media (max-height: 700px) {
+  .scene .stone-create-attachments {
+    margin-top: 16px;
+  }
+  .scene .stone-create-close {
+    top: 10%;
+  }
+}
+.scene .stone-create-attachments {
+  margin-top: 32px;
+}
+@media (max-height: 700px) {
+  .scene .stone-create-attachments {
+    margin-top: 23px;
+  }
+}
+
+/* Keep both signature choices level in every selection state. */
+.scene .stone-create-sign {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.scene .stone-create-sign label {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0;
+  transform: none;
+  transition: none;
+  line-height: 1.2;
+}
+.scene .stone-create-sign input[type="radio"] {
+  transform: none;
+  transition: none;
+  vertical-align: middle;
+}
+
+/* Keep the opened keepsakes in the same portrait proportions as the clipped originals. */
+.memory-content .memory-full-photo,
+.memory-content .memory-full-writing {
+  box-sizing: border-box;
+  width: min(340px, 40vw, 58dvh);
+  height: auto;
+  aspect-ratio: 54 / 63;
+  min-height: 0;
+  max-height: none;
+  flex: none;
+}
+.memory-content .memory-full-photo {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+.memory-content .memory-full-photo img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+.memory-content.single .memory-full-photo,
+.memory-content.single .memory-full-writing {
+  width: min(380px, 80vw, 58dvh);
+}
+.description-sheet {
+  box-sizing: border-box;
+  width: min(440px, 85vw, 64dvh);
+  height: auto;
+  aspect-ratio: 54 / 63;
+}
+@media (max-width: 600px) {
+  .memory-content .memory-full-photo,
+  .memory-content .memory-full-writing {
+    width: min(290px, 75vw, 35dvh);
+  }
+  .memory-content.single .memory-full-photo,
+  .memory-content.single .memory-full-writing {
+    width: min(340px, 78vw, 58dvh);
+  }
+}
+
+/* The clip stays in place while the two sheets gently fan out. */
+.scene .memory-keepsake.has-both .keepsake-paper,
+.scene .memory-keepsake.has-both .keepsake-photo {
+  transform-origin: 50% 0;
+  transition: transform 500ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.scene .memory-keepsake.has-both:is(:hover, :focus-visible) .keepsake-paper {
+  transform: rotate(15deg);
+}
+.scene .memory-keepsake.has-both:is(:hover, :focus-visible) .keepsake-photo {
+  transform: rotate(-9deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .memory-keepsake.has-both .keepsake-paper,
+  .scene .memory-keepsake.has-both .keepsake-photo {
+    transition: none;
+  }
+  .scene .memory-keepsake.has-both:is(:hover, :focus-visible) .keepsake-paper {
+    transform: rotate(6deg);
+  }
+  .scene .memory-keepsake.has-both:is(:hover, :focus-visible) .keepsake-photo {
+    transform: none;
+  }
+}
+
+/* Dense chalk marks for the flower and letter counts. */
+.map-flowers span,
+.visit-bouquet span,
+.map-note span,
+.visit-envelope small {
+  box-sizing: border-box;
+  display: block;
+  width: max-content;
+  min-width: 27px;
+  padding: 3px 9px;
+  border-radius: 0;
+  background: #f8f6e3;
+  color: #48523c;
+  font:
+    400 13px/1.05 "Patrick Hand",
+    cursive;
+  text-align: center;
+  -webkit-mask: url("/pastel-count-mask.svg") center / 100% 100% no-repeat;
+  mask: url("/pastel-count-mask.svg") center / 100% 100% no-repeat;
+}
+.map-note span,
+.visit-envelope small {
+  background-color: #f7f4df;
+  color: #59604d;
+}
+
+/* Single keepsakes sway gently around the paperclip too. */
+.scene .memory-keepsake:not(.has-both) .keepsake-paper,
+.scene .memory-keepsake:not(.has-both) .keepsake-photo {
+  transform-origin: 50% 0;
+  transition: transform 500ms cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+.scene
+  .memory-keepsake:not(.has-both):is(:hover, :focus-visible)
+  .keepsake-paper {
+  transform: rotate(12deg);
+}
+.scene
+  .memory-keepsake:not(.has-both):is(:hover, :focus-visible)
+  .keepsake-photo {
+  transform: rotate(-6deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene .memory-keepsake:not(.has-both) .keepsake-paper,
+  .scene .memory-keepsake:not(.has-both) .keepsake-photo {
+    transition: none;
+  }
+  .scene
+    .memory-keepsake:not(.has-both):is(:hover, :focus-visible)
+    .keepsake-paper {
+    transform: rotate(6deg);
+  }
+  .scene
+    .memory-keepsake:not(.has-both):is(:hover, :focus-visible)
+    .keepsake-photo {
+    transform: none;
+  }
+}
+
+/* A little receipt for the memories you have placed. */
+.app:has(.receipt-page) {
+  background: #d8e5d5 url("/home-dream-pastel.png") center center/cover fixed
+    no-repeat;
+  color: #446259;
+}
+.app:has(.receipt-page) > header {
+  color: #446259;
+}
+.receipt-page {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 12px 24px 100px;
+}
+.receipt-back {
+  border: 0;
+  background: transparent;
+  color: #45665d;
+  font:
+    18px "Patrick Hand",
+    cursive;
+  cursor: pointer;
+  padding: 12px 0;
+}
+.receipt-back span {
+  margin-left: 10px;
+}
+.receipt-wrap {
+  width: min(680px, 100%);
+  margin: 18px auto 0;
+  position: relative;
+  filter: drop-shadow(0 16px 20px #50694c35);
+}
+.receipt-roll {
+  position: relative;
+  z-index: 2;
+  height: 20px;
+  margin: 0 -5px -10px;
+  border-radius: 50%;
+  background: #eee9cf;
+  box-shadow:
+    inset 0 5px 8px #fff9,
+    0 4px 7px #69735b40;
+}
+.receipt-paper {
+  background: #faf6e5;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 98.7%,
+    98% 100%,
+    96% 98.8%,
+    94% 100%,
+    92% 98.8%,
+    90% 100%,
+    88% 98.8%,
+    86% 100%,
+    84% 98.8%,
+    82% 100%,
+    80% 98.8%,
+    78% 100%,
+    76% 98.8%,
+    74% 100%,
+    72% 98.8%,
+    70% 100%,
+    68% 98.8%,
+    66% 100%,
+    64% 98.8%,
+    62% 100%,
+    60% 98.8%,
+    58% 100%,
+    56% 98.8%,
+    54% 100%,
+    52% 98.8%,
+    50% 100%,
+    48% 98.8%,
+    46% 100%,
+    44% 98.8%,
+    42% 100%,
+    40% 98.8%,
+    38% 100%,
+    36% 98.8%,
+    34% 100%,
+    32% 98.8%,
+    30% 100%,
+    28% 98.8%,
+    26% 100%,
+    24% 98.8%,
+    22% 100%,
+    20% 98.8%,
+    18% 100%,
+    16% 98.8%,
+    14% 100%,
+    12% 98.8%,
+    10% 100%,
+    8% 98.8%,
+    6% 100%,
+    4% 98.8%,
+    2% 100%,
+    0 98.8%
+  );
+  animation: receipt-unroll 900ms cubic-bezier(0.22, 0.7, 0.25, 1) both;
+  transform-origin: top;
+}
+.receipt-inner {
+  padding: 36px 55px 75px;
+  background: repeating-linear-gradient(
+    110deg,
+    #ffffff0c 0 1px,
+    #e1d8b30b 1px 3px
+  );
+}
+.receipt-topline,
+.receipt-section-label,
+.receipt-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #839985;
+  font:
+    11px/1.2 "Patrick Hand",
+    cursive;
+  letter-spacing: 0.15em;
+}
+.receipt-topline span:last-child,
+.receipt-footer span:last-child {
+  font-size: 23px;
+}
+.receipt-heading {
+  text-align: center;
+  margin: 25px 0 32px;
+}
+.receipt-kicker {
+  color: #89a08a;
+  font:
+    15px "Patrick Hand",
+    cursive;
+}
+.receipt-heading h1 {
+  margin: 4px 0;
+  color: #456b60;
+  font:
+    600 clamp(48px, 7vw, 76px)/1 "Caveat",
+    cursive;
+}
+.receipt-heading p {
+  margin: 10px 0 0;
+  color: #789180;
+  font:
+    17px "Patrick Hand",
+    cursive;
+}
+.receipt-rule {
+  height: 2px;
+  background: url("/chalk-rule.svg") center / 100% 100% no-repeat;
+  opacity: 0.65;
+}
+.receipt-section-label {
+  margin: 26px 0 13px;
+}
+.receipt-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-bottom: 22px;
+}
+.receipt-tabs button {
+  min-width: 0;
+  padding: 12px 6px 10px;
+  border: 0;
+  border-radius: 46% 51% 45% 48% / 42% 48% 45% 44%;
+  background: transparent;
+  color: #849787;
+  font:
+    19px/1.05 "Patrick Hand",
+    cursive;
+  cursor: pointer;
+}
+.receipt-tabs button.is-active {
+  color: #426a60;
+  background: #dce6cd;
+}
+.receipt-tabs button:focus-visible,
+.receipt-actions button:focus-visible,
+.receipt-back:focus-visible {
+  outline: 2px solid #527a6a;
+  outline-offset: 3px;
+}
+.receipt-tab-number {
+  display: block;
+  font:
+    11px "Patrick Hand",
+    cursive;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
+  margin-bottom: 5px;
+}
+.receipt-list-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  margin: 26px 0 10px;
+  color: #789180;
+  font:
+    11px "Patrick Hand",
+    cursive;
+  letter-spacing: 0.12em;
+}
+.receipt-list-heading h2 {
+  color: #4a6e61;
+  font:
+    600 34px/1 "Caveat",
+    cursive;
+  letter-spacing: normal;
+  margin: 5px 0 0;
+}
+.receipt-count {
+  white-space: nowrap;
+}
+.receipt-memories {
+  display: grid;
+  gap: 4px;
+}
+.receipt-memory {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 200px;
+  padding: 15px 0;
+  border-bottom: 1px dashed #a9b9a4;
+}
+.receipt-memory-number {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  color: #9dab96;
+  font:
+    12px "Patrick Hand",
+    cursive;
+}
+.receipt-preview.scene {
+  flex: none;
+  position: relative;
+  width: 210px;
+  height: 190px;
+  overflow: visible;
+  background: transparent;
+}
+.receipt-preview-place {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 2px auto;
+}
+.receipt-preview.scene .map-stone {
+  top: 12px;
+  left: 24px;
+  width: 132px;
+  height: 151px;
+  pointer-events: none;
+}
+.receipt-preview.scene .memory-keepsake {
+  top: 4px;
+  left: 90px;
+}
+.receipt-preview.scene .map-flowers {
+  right: -18px;
+  bottom: -4px;
+  width: 70px;
+}
+.receipt-preview.scene .map-note {
+  left: -13px;
+  bottom: 0;
+  width: 68px;
+}
+.receipt-memory-info {
+  flex: 1;
+  min-width: 0;
+  color: #758c7c;
+  font:
+    15px "Patrick Hand",
+    cursive;
+}
+.receipt-memory-info > span {
+  color: #95a58d;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.receipt-memory-info p {
+  margin: 10px 0 18px;
+}
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.receipt-actions button {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #4e7769;
+  font:
+    19px "Patrick Hand",
+    cursive;
+  cursor: pointer;
+}
+.receipt-actions button:last-child {
+  color: #9a9d89;
+  font-size: 15px;
+}
+.receipt-empty {
+  min-height: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #7e9580;
+  text-align: center;
+  font:
+    20px "Patrick Hand",
+    cursive;
+}
+.receipt-empty > span {
+  font-size: 30px;
+  color: #c2cda8;
+}
+.receipt-empty p {
+  margin: 5px 0;
+}
+.receipt-empty small {
+  font-size: 15px;
+  opacity: 0.8;
+}
+.receipt-footer {
+  margin-top: 25px;
+}
+.receipt-goodbye {
+  margin: 20px 0 0;
+  text-align: center;
+  color: #92a08a;
+  font:
+    16px "Patrick Hand",
+    cursive;
+}
+@keyframes receipt-unroll {
+  from {
+    transform: scaleY(0.015);
+    opacity: 0.65;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+@media (max-width: 600px) {
+  .receipt-page {
+    padding: 10px 16px 70px;
+  }
+  .receipt-inner {
+    padding: 30px 22px 65px;
+  }
+  .receipt-tabs button {
+    font-size: 15px;
+  }
+  .receipt-memory {
+    gap: 5px;
+  }
+  .receipt-preview.scene {
+    width: 165px;
+    transform: scale(0.82);
+    transform-origin: center;
+    margin: 0 -8px;
+  }
+  .receipt-memory-info {
+    font-size: 13px;
+  }
+  .receipt-actions {
+    gap: 12px;
+  }
+  .receipt-count {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-paper {
+    animation: none;
+  }
+}
+
+/* A soft pastel printer feeds the receipt down from its slot. */
+.receipt-roll {
+  height: 48px;
+  margin: 0 -16px -15px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #f4f1df 0%, #e4e9d3 42%, #a8b99e 100%);
+  box-shadow:
+    inset 0 3px 7px #fffbed,
+    inset 0 -3px 5px #879e864d,
+    0 5px 9px #526d5555;
+}
+.receipt-roll::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 7px;
+  height: 10px;
+  border-radius: 12px;
+  background: #637968;
+  box-shadow:
+    inset 0 3px 4px #435d50aa,
+    0 1px 1px #fff9;
+}
+.receipt-roll::after {
+  content: "";
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  top: 7px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fffbe8aa;
+  filter: blur(2px);
+}
+.receipt-feed {
+  position: relative;
+  z-index: 1;
+  animation: receipt-print 1.6s cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+.receipt-paper {
+  animation: none;
+}
+@keyframes receipt-print {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-feed {
+    animation: none;
+  }
+}
+
+/* Pastel typewriter and tactile, softly fibred receipt paper. */
+.receipt-roll {
+  height: clamp(170px, 30vw, 300px);
+  margin: 0 -3% -20px;
+  border-radius: 0;
+  background: url("/pastel-typewriter.png") center/contain no-repeat;
+  box-shadow: none;
+}
+.receipt-roll::before,
+.receipt-roll::after {
+  display: none;
+}
+.receipt-paper {
+  background: #f6f1e4 url("/receipt-paper-grain.svg") repeat;
+}
+.receipt-inner {
+  background: linear-gradient(100deg, #f8f3e8a8, #fffaf06b 45%, #e8dfce4f);
+}
+.receipt-heading h1,
+.receipt-heading p,
+.receipt-tabs button,
+.receipt-list-heading h2,
+.receipt-count,
+.receipt-memory-info,
+.receipt-memory-info > span,
+.receipt-actions button,
+.receipt-empty,
+.receipt-footer,
+.receipt-goodbye {
+  font-family: "Courier New", Courier, monospace;
+}
+.receipt-heading h1 {
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+}
+.receipt-tabs button {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.receipt-list-heading h2 {
+  font-size: 23px;
+  font-weight: 400;
+}
+.receipt-actions button {
+  font-size: 15px;
+}
+.receipt-actions button:last-child {
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .receipt-roll {
+    height: 170px;
+  }
+  .receipt-tabs button {
+    font-size: 11px;
+  }
+}
+
+/* A chalk-drawn slot and a softly curled sheet on a quiet pastel ground. */
+.app:has(.receipt-page) {
+  background-color: #d6e4df;
+  background-image:
+    linear-gradient(#d6e4dfdb, #d6e4dfdb), url("/receipt-paper-grain.svg");
+  background-size:
+    auto,
+    280px 280px;
+  background-attachment: fixed;
+}
+.receipt-roll {
+  height: clamp(100px, 20vw, 190px);
+  margin: 0 -5% -70px;
+  background: url("/pastel-receipt-slot.png") center/100% 100% no-repeat;
+  box-shadow: none;
+}
+.receipt-feed {
+  width: 86%;
+  margin: 0 auto;
+  filter: drop-shadow(2px 12px 13px #59726b55);
+}
+.receipt-paper {
+  border-radius: 12px 12px 0 0 / 32px 32px 0 0;
+  background: #f7f3e9 url("/receipt-paper-grain.svg") repeat;
+}
+.receipt-inner {
+  background:
+    linear-gradient(180deg, #b7b5a658 0, #fffdf09e 45px, transparent 120px),
+    linear-gradient(
+      100deg,
+      #c6c1af3d 0%,
+      #fffdf8a6 10%,
+      #fffdf26b 41%,
+      #ded8c933 69%,
+      #fffdf18a 88%,
+      #aaa99833 100%
+    ),
+    repeating-linear-gradient(
+      175deg,
+      transparent 0 105px,
+      #a39a8511 125px,
+      #fffdf533 155px,
+      transparent 185px
+    );
+}
+@media (max-width: 600px) {
+  .app:has(.receipt-page) {
+    background-attachment: scroll;
+  }
+  .receipt-roll {
+    height: 100px;
+    margin-bottom: -37px;
+  }
+  .receipt-feed {
+    width: 89%;
+  }
+}
+
+/* The paper starts at the slot, in front of the lower part of the printer. */
+.receipt-wrap {
+  --receipt-slot-height: clamp(100px, 20vw, 190px);
+}
+.receipt-roll {
+  height: var(--receipt-slot-height);
+  margin-bottom: calc(var(--receipt-slot-height) * -0.48);
+}
+.receipt-feed {
+  z-index: 3;
+}
+.receipt-wrap::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--receipt-slot-height) * 0.51);
+  left: 5%;
+  right: 5%;
+  height: 3px;
+  border-radius: 50%;
+  background: #536c57;
+  opacity: 0.85;
+  pointer-events: none;
+  filter: blur(0.5px);
+}
+@media (max-width: 600px) {
+  .receipt-wrap {
+    --receipt-slot-height: 100px;
+  }
+}
+
+/* A quieter, simplified version of the home landscape for the archive. */
+.app:has(.receipt-page) {
+  background: #d8e5d5 url("/archive-dream-pastel-refined.png") center center /
+    cover fixed no-repeat;
+}
+@media (max-width: 600px) {
+  .app:has(.receipt-page) {
+    background-attachment: scroll;
+    background-position: center top;
+  }
+}
+
+/* Trial background; the original home-dream-pastel.png is retained. */
+.home-bg {
+  background-image: url("/home-dream-pastel-trial-v5.png");
+}
+
+/* Draw the selected place with a softly textured pastel stroke. */
+.receipt-tabs button {
+  position: relative;
+  isolation: isolate;
+}
+.receipt-tabs button.is-active {
+  background: transparent;
+}
+.receipt-chalk-circle {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.receipt-chalk-circle path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: chalk-circle-draw 650ms ease-out forwards;
+}
+@keyframes chalk-circle-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-chalk-circle path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Filled attachments preview the same paper and photo used on the stone. */
+.scene .stone-create.has-photo .stone-create-attachments .stone-create-photo {
+  background: #fffdf1;
+  padding: 5px 5px 17px;
+  box-shadow: 1px 3px 6px #526b6250;
+  overflow: hidden;
+}
+.scene
+  .stone-create.has-photo
+  .stone-create-attachments
+  .stone-create-photo
+  img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scene .stone-create-attachments .stone-create-writing.has-writing {
+  display: block;
+  padding: 5px 6px;
+  text-align: left;
+  background: repeating-linear-gradient(
+    to bottom,
+    #fffefa 0,
+    #fffefa 9px,
+    #c5d4d6 9px,
+    #c5d4d6 10px
+  );
+  box-shadow: 1px 2px 4px #526b6240;
+}
+.scene .stone-create-writing .writing-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #456360;
+  font:
+    8px/10px "Patrick Hand",
+    cursive;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 700px), (max-width: 600px) {
+  .scene .stone-create.has-photo .stone-create-attachments .stone-create-photo {
+    padding: 4px 4px 13px;
+  }
+  .scene .stone-create-writing .writing-preview {
+    font-size: 7px;
+  }
+}
+
+/* Keep the paper texture and shading on the clipped paper itself. */
+.receipt-paper {
+  overflow: hidden;
+  background: #f7f3e9 url("/receipt-paper-grain.svg") repeat;
+  box-shadow: inset 0 20px 24px -20px #9d9c8a80;
+}
+.receipt-inner {
+  background: transparent;
+}
+
+/* Reserve stable, centered areas for the name and epitaph. */
+.scene .map-stone .engraved-copy {
+  position: absolute;
+  z-index: 2;
+  left: 10%;
+  right: 10%;
+  top: 30%;
+  bottom: 12%;
+  display: grid;
+  grid-template-rows: 34px 24px;
+  align-content: center;
+  gap: 2px;
+}
+.scene .map-stone:is(.has-photo, .has-keepsake) .engraved-copy {
+  top: 40%;
+  bottom: 10%;
+}
+.scene .map-stone .engraved-name,
+.scene .map-stone .engraved-epitaph {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  overflow: visible;
+}
+.scene .map-stone .engraved-name > span,
+.scene .map-stone .engraved-epitaph > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline: .2em;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.scene .map-stone .engraved-name { font-size: 16px; line-height: 1.05; }
+.scene .map-stone .engraved-epitaph { font-size: 10px; line-height: 1.2; }
+@media (max-width: 600px) {
+  .scene .map-stone .engraved-copy { grid-template-rows: 30px 22px; }
+  .scene .map-stone .engraved-name { font-size: 14px; }
+  .scene .map-stone .engraved-epitaph { font-size: 9px; }
+}
+.focused-place .map-stone {
+  cursor: pointer;
+}
+.inscription-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #334e48a6;
+}
+.inscription-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(390px, 90vw);
+  max-height: 75dvh;
+  overflow: auto;
+  padding: 46px 32px 40px;
+  text-align: center;
+  color: #45645a;
+  background: #f8f5e7 url("/receipt-paper-grain.svg") repeat;
+  box-shadow: 0 15px 35px #263c3d55;
+}
+.inscription-dialog h2 {
+  margin: 0 0 20px;
+  font:
+    600 32px/1.1 "Caveat",
+    cursive;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.inscription-dialog p {
+  margin: 0;
+  font:
+    20px/1.45 "Patrick Hand",
+    cursive;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.inscription-close {
+  position: absolute;
+  right: 14px;
+  top: 8px;
+  border: 0;
+  background: transparent;
+  color: #557363;
+  font:
+    30px "Patrick Hand",
+    cursive;
+  cursor: pointer;
+}
+
+/* A cloud invitation and a little paper welcome card. */
+.cloud-entry, .account-entry { position: relative; border: 0; color: #476c60; cursor: pointer; font-family: 'Patrick Hand', cursive; }
+.cloud-entry { width: 112px; min-height: 54px; padding: 7px 12px; background: #f8f5e2dd; border-radius: 48% 52% 48% 45% / 48% 45% 55% 50%; box-shadow: 0 2px 10px #6c826626; transform: rotate(-3deg); line-height: 1; }
+.cloud-entry::before, .cloud-entry::after { content: ''; position: absolute; background: #f8f5e2dd; border-radius: 50%; z-index: -1; }
+.cloud-entry::before { width: 34px; height: 28px; left: 14px; top: -5px; }.cloud-entry::after { width: 40px; height: 30px; right: 17px; top: -7px; }
+.cloud-entry span { display: block; font-size: 17px; }.cloud-entry small { display: block; font-size: 11px; opacity: .75; margin-top: 2px; }
+.account-entry { display: inline-flex; gap: 9px; align-items: center; background: transparent; padding: 4px; font-size: 17px; }
+.account-avatar { width: 42px; height: 42px; border-radius: 50%; background: #f3efd9e8; display: grid; place-items: center; overflow: hidden; }
+.pastel-avatar-art { display: block; width: 100%; height: 100%; filter: url('#none'); }.avatar-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.account-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app:has(.auth-page) { background: #d8e5d5 url('/archive-dream-pastel-refined.png') center center / cover fixed no-repeat; }
+.auth-page { max-width: 1020px; margin: 0 auto; padding: 8px 24px 75px; }
+.auth-back { border: 0; background: transparent; color: #45665d; font: 18px 'Patrick Hand', cursive; cursor: pointer; padding: 10px 0; }.auth-back span { margin-left: 8px; }
+.auth-card, .profile-edit-card { position: relative; box-sizing: border-box; width: min(440px, 100%); margin: 28px auto 0; padding: 32px 48px 30px; color: #4c7063; text-align: center; background: #f8f4e6 url('/receipt-paper-grain.svg') repeat; box-shadow: 2px 12px 26px #536c5540; transform: rotate(-.7deg); }
+.auth-card { animation: auth-card-arrive .42s ease both; }
+.auth-clip { position: absolute; top: -23px; left: calc(50% - 10px); width: 20px; height: 43px; background: url('/sea-pastel-paperclip.svg') center/contain no-repeat; }
+.auth-doodles { display: flex; justify-content: center; align-items: center; gap: 8px; height: 54px; }.auth-doodles span { width: 55px; height: 55px; }.auth-doodles span:last-child { transform: rotate(-12deg); }
+.auth-card h1, .profile-edit-card h2 { margin: 8px 0 4px; font: 600 clamp(34px, 5vw, 43px)/1 'Caveat', cursive; color: #4a7163; }
+.auth-subtitle { margin: 8px 0 24px; font: 17px 'Patrick Hand', cursive; color: #829987; }
+.auth-form { display: flex; flex-direction: column; gap: 12px; }.auth-form label { display: block; }
+.auth-form input:not([type=file]), .profile-name-label input { box-sizing: border-box; width: 100%; padding: 8px 5px 10px; border: 0; border-bottom: 1px dashed #91aa96; outline: 0; background: transparent; color: #4b6e61; text-align: center; font: 19px 'Patrick Hand', cursive; border-radius: 0; }
+.auth-form input::placeholder { color: #91a697; opacity: 1; }.auth-form input:focus-visible, .profile-name-label input:focus-visible { border-bottom: 2px solid #658b76; }
+.avatar-picker { margin: 7px 0 0; text-align: center; }.avatar-picker p { margin: 5px 0 9px; font: 17px 'Patrick Hand', cursive; }.avatar-picker small { display: block; margin-top: 6px; font: 13px 'Patrick Hand', cursive; color: #93a38d; }.avatar-picker small[role=alert] { color: #a66561; }
+.avatar-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }.avatar-option { box-sizing: border-box; display: grid !important; place-items: center; width: 40px; height: 40px; padding: 2px; border: 1px solid transparent; border-radius: 48% 52% 46% 54%; background: #dfe8d2a8; cursor: pointer; overflow: hidden; }.avatar-option:nth-child(2n) { background: #e7d9d0a8; }.avatar-option:nth-child(3n) { background: #d9e5dfa8; }.avatar-option.is-selected { border: 2px solid #779c85; }.avatar-option:focus-visible, .avatar-upload:focus-within { outline: 2px solid #557e69; outline-offset: 2px; }.avatar-option .avatar-photo { border-radius: 50%; }.avatar-upload { position: relative; color: #729480; font: 26px 'Patrick Hand', cursive; }.avatar-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.auth-submit, .profile-save { align-self: center; margin-top: 12px; border: 0; background: transparent; color: #4b7867; cursor: pointer; font: 23px 'Caveat', cursive; font-weight: 700; }.auth-submit span { margin-left: 10px; }
+.auth-switch { margin: 16px 0 3px; font: 15px 'Patrick Hand', cursive; color: #899b89; }.auth-switch button { border: 0; padding: 0 2px; color: #527966; background: transparent; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.auth-preview-note { margin: 14px 0 0; color: #9ca99b; font: 12px 'Patrick Hand', cursive; }
+.receipt-account-button { margin-top: 13px; padding: 3px 7px; border: 0; background: transparent; color: #6c8e79; font: 15px 'Patrick Hand', cursive; cursor: pointer; }
+.receipt-heading { display: block; height: auto; max-width: none; padding: 0; }
+.profile-edit-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: #3e5a51a8; }.profile-edit-card { width: min(420px, 100%); margin: 0; max-height: 90dvh; overflow: auto; }.profile-edit-close { position: absolute; top: 10px; right: 16px; border: 0; background: transparent; color: #6b8a76; font: 30px 'Patrick Hand', cursive; cursor: pointer; }.profile-name-label { display: block; margin: 22px 0; font: 15px 'Patrick Hand', cursive; }.profile-name-label input { display: block; }.profile-save { display: block; margin: 24px auto 6px; }.profile-save:disabled { opacity: .45; }.profile-signout { border: 0; background: transparent; color: #9c9f8d; font: 15px 'Patrick Hand', cursive; cursor: pointer; }
+@keyframes auth-card-arrive { from { opacity: 0; transform: translateY(8px) rotate(.5deg); } to { opacity: 1; transform: translateY(0) rotate(-.7deg); } }
+@media (max-width: 600px) { .app:has(.auth-page) { background-attachment: scroll; background-position: center top; }.auth-page { padding: 0 18px 50px; }.auth-card { padding: 28px 26px 24px; margin-top: 25px; }.account-name { max-width: 80px; }.profile-edit-card { padding: 32px 24px; } }
+@media (prefers-reduced-motion: reduce) { .auth-card { animation: none; } }
+
+/* A small pastel invitation opens into a ticket with a tear-off stub. */
+.cloud-entry { width: auto; min-height: 60px; padding: 0; display: flex; align-items: center; gap: 2px; background: transparent; box-shadow: none; border-radius: 0; transform: rotate(-3deg); text-align: left; isolation: isolate; }
+.cloud-entry::before, .cloud-entry::after { display: none; }
+.cloud-entry img { width: 62px; height: 60px; object-fit: contain; }
+.cloud-entry > span { display: block; font: 600 20px/1 'Caveat', cursive; color: #4e7463; white-space: nowrap; }
+.cloud-entry > span small { display: block; font: 13px 'Patrick Hand', cursive; color: #648879; margin: 2px 0 0; }
+.cloud-entry:hover { transform: rotate(0deg) translateY(-2px); transition: transform .25s ease; }
+.pastel-avatar-art { filter: url('/avatar-pastel-filter.svg#chalk'); }
+.auth-ticket { position: relative; display: flex; align-items: stretch; width: min(660px, 100%); margin: 32px auto 0; filter: drop-shadow(2px 10px 16px #536c5540); transform: rotate(-.7deg); animation: invitation-open .55s ease both; }
+.auth-card { flex: 1; min-width: 0; width: auto; margin: 0; padding: 30px 45px 28px; background: #f7f2df url('/receipt-paper-grain.svg') repeat; box-shadow: none; transform: none; animation: none; }
+.auth-doodles { opacity: .88; }
+.auth-card h1 { font-size: clamp(34px, 4vw, 43px); }
+.auth-form input:not([type=file]) { border-bottom: 0; background: url('/chalk-rule.svg') left bottom / 100% 2px no-repeat; }
+.auth-form input:not([type=file]):focus-visible { outline: 2px solid #8baa94; outline-offset: 3px; }
+.ticket-stub { flex: 0 0 150px; box-sizing: border-box; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 12px; color: #759279; text-align: center; background: #e2e8cf url('/receipt-paper-grain.svg') repeat; border-left: 2px dashed #a2b399; transform-origin: left center; }
+.ticket-stub::before, .ticket-stub::after { content: ''; position: absolute; left: -9px; width: 16px; height: 9px; background: #cadbc9; border-radius: 0 0 12px 12px; opacity: .9; }
+.ticket-stub::before { top: -1px; }.ticket-stub::after { bottom: -1px; transform: rotate(180deg); }
+.ticket-stub-kicker, .ticket-stub-foot { font: 12px/1.5 'Patrick Hand', cursive; letter-spacing: .14em; }.ticket-stub-title { font: 600 30px/1 'Caveat', cursive; }.ticket-stub-art { display: block; width: 86px; height: 80px; }.ticket-stub-art img { width: 100%; height: 100%; object-fit: contain; }.ticket-stub-foot { margin-top: 24px; }
+.auth-ticket.is-tearing .ticket-stub { animation: ticket-tear 1s cubic-bezier(.3,.1,.35,1) forwards; }
+.auth-ticket.is-tearing .auth-card { animation: ticket-held 1s ease forwards; }
+@keyframes invitation-open { from { opacity: 0; transform: translateY(12px) rotate(-2deg) scale(.97); } to { opacity: 1; transform: translateY(0) rotate(-.7deg) scale(1); } }
+@keyframes ticket-tear { 0% { transform: translate(0,0) rotate(0); opacity: 1; } 18% { transform: translate(3px,2px) rotate(1deg); } 40% { transform: translate(8px,-3px) rotate(-2deg); } 100% { transform: translate(90px,65px) rotate(15deg); opacity: 0; } }
+@keyframes ticket-held { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 55% { transform: translateX(1px); } }
+@media (max-width: 600px) { .auth-ticket { width: 100%; margin-top: 22px; }.auth-card { padding: 26px 18px 24px; }.ticket-stub { flex-basis: 78px; padding: 18px 5px; gap: 9px; }.ticket-stub-title { font-size: 20px; overflow-wrap: anywhere; }.ticket-stub-kicker, .ticket-stub-foot { font-size: 9px; letter-spacing: .06em; }.ticket-stub-art { width: 55px; height: 55px; }.avatar-options { gap: 5px; }.avatar-option { width: 35px; height: 35px; }.auth-card h1 { font-size: 32px; }.cloud-entry img { width: 49px; height: 49px; }.cloud-entry > span { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { .auth-ticket, .auth-ticket.is-tearing .ticket-stub, .auth-ticket.is-tearing .auth-card { animation: none; } }
+
+/* The new envelope is tightly cropped and keeps its original pastel colors. */
+.scene:is(.sea, .hills, .garden) .map-note { width: 56px; left: -8px; bottom: 4px; }
+.scene:is(.sea, .hills, .garden) .map-note img { filter: none; mix-blend-mode: normal; opacity: 1; }
+.scene:is(.sea, .hills, .garden) .map-note span { margin-top: 2px; }
+.receipt-preview.scene:is(.sea, .hills, .garden) .map-note { width: 48px; left: -4px; bottom: 4px; }
+@media (max-width: 600px) { .scene:is(.sea, .hills, .garden) .map-note { width: 44px; left: -5px; bottom: 3px; } }
+
+/* Lower the envelope and its count together. */
+.scene:is(.sea, .hills, .garden) .map-note { bottom: -4px; }
+.receipt-preview.scene:is(.sea, .hills, .garden) .map-note { bottom: -4px; }
+@media (max-width: 600px) { .scene:is(.sea, .hills, .garden) .map-note { bottom: -3px; } }
+
+/* Offerings travel to their place and gently respond on arrival. */
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(2) { --ritual-paper: url('/ritual-paper-envelope.png'); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(3) { --ritual-paper: url('/ritual-paper-flower.png'); }
+.offering-flight { position: fixed; z-index: 20; left: var(--flight-x); top: var(--flight-y); width: 64px; height: 64px; object-fit: contain; pointer-events: none; animation: offering-travel 900ms cubic-bezier(.3,.1,.45,1) forwards; }
+@keyframes offering-travel { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.65) rotate(-8deg); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--flight-dx)), calc(-50% + var(--flight-dy))) scale(.42) rotate(8deg); } }
+.map-flowers.offering-arrived img, .map-note.offering-arrived img { animation: offering-wiggle 600ms ease-out; transform-origin: center bottom; }
+@keyframes offering-wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 50% { transform: rotate(7deg); } 75% { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .map-flowers.offering-arrived img, .map-note.offering-arrived img { animation: none; } }
+
+/* Torn openings reveal soft color beneath the paper. */
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(1) { --ritual-paper: url('/ritual-torn-star.svg'); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(2) { --ritual-paper: url('/ritual-torn-square.svg'); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(3) { --ritual-paper: url('/ritual-torn-flower.svg'); }
+.scene:is(.sea, .hills, .garden) .rituals button::before { filter: none; }
+.scene:is(.sea, .hills, .garden) .rituals button { display: flex; align-items: center; justify-content: center; padding: 20px 15px; }
+.scene .rituals button .ritual-image, .scene .rituals button .ritual-sparkle { display: none; }
+.scene .rituals button span:not(.ritual-sparkle) { position: relative; max-width: 72px; margin: 0; color: #365f58; text-align: center; font: 15px/1.05 'Patrick Hand', cursive; }
+@media (max-width: 480px), (max-height: 600px) { .scene:is(.sea, .hills, .garden) .rituals button { padding: 14px 10px; }.scene .rituals button span:not(.ritual-sparkle) { font-size: 12px; max-width: 60px; } }
+
+/* Balance the apparent size of differently shaped torn openings. */
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(1)::before { transform: scale(1.15); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(2)::before { transform: scale(.82); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(3)::before { transform: scale(1); }
+
+/* Align the middle action with the stone, keeping all actions on screen. */
+.focused-controls .rituals { left: var(--controls-x, 50%); }
+.scene:is(.sea, .hills, .garden) .rituals button:nth-child(2)::before { transform: scale(.9); }
+
+/* Move each torn shape and its label as a single button. */
+.scene:is(.sea, .hills, .garden) .rituals button { transition: transform 220ms ease; transform: translateY(0); }
+.scene:is(.sea, .hills, .garden) .rituals button:hover:not(:disabled),
+.scene:is(.sea, .hills, .garden) .rituals button:focus-visible:not(:disabled) { transform: translateY(-3px); }
+.scene:is(.sea, .hills, .garden) .rituals button span:not(.ritual-sparkle) { transform: none; transition: none; }
+@media (prefers-reduced-motion: reduce) { .scene:is(.sea, .hills, .garden) .rituals button { transition: none; } }
+
+/* Keep the content box unchanged during hover so the label cannot jump. */
+.scene:is(.sea, .hills, .garden) .rituals button,
+.scene:is(.sea, .hills, .garden) .rituals button:hover:not(:disabled) { padding: 20px 15px; }
+@media (max-width: 480px), (max-height: 600px) {
+  .scene:is(.sea, .hills, .garden) .rituals button,
+  .scene:is(.sea, .hills, .garden) .rituals button:hover:not(:disabled) { padding: 14px 10px; }
+}
+
+/* Hover the entire memorial as one group, including its offerings. */
+.map-place-group { position: absolute; inset: 0; transition: transform .3s ease; }
+.scene:is(.sea, .hills, .garden) .map-place:not(.focused-place):hover .map-place-group { transform: translateY(-5px); }
+.scene:is(.sea, .hills, .garden) .map-place:not(.focused-place):hover .map-stone { transform: none; }
+.scene:is(.sea, .hills, .garden) .map-place:not(.focused-place):hover .memory-keepsake { transform: translateX(-50%) rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) { .scene:is(.sea, .hills, .garden) .map-place:not(.focused-place):hover .map-place-group { transform: none; } }
+
+/* A landscape ticket with a textured paper stock and a tear-off edge. */
+.auth-ticket { width: min(980px, 100%); align-items: stretch; perspective: 1000px; }
+.auth-card { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 38px; min-height: 390px; padding: 36px 42px; background: #f6f1df url('/receipt-paper-grain.svg') repeat; }
+.ticket-intro { text-align: center; }
+.ticket-intro .auth-doodles { margin-bottom: 12px; }
+.ticket-intro .auth-subtitle { margin-bottom: 0; }
+.ticket-form-panel { min-width: 0; }
+.ticket-form-panel .auth-form { gap: 7px; }
+.ticket-form-panel .auth-form input:not([type=file]) { font-size: 17px; padding: 6px 4px 8px; }
+.ticket-form-panel .avatar-picker { margin-top: 4px; }
+.ticket-form-panel .avatar-picker p { margin: 5px 0 7px; }
+.ticket-form-panel .auth-submit { margin-top: 5px; }
+.ticket-form-panel .auth-switch { margin-top: 10px; }
+.ticket-form-panel .auth-preview-note { margin-top: 7px; }
+.ticket-stub { flex-basis: 150px; border-left: 0; background: #e6ead6 url('/receipt-paper-grain.svg') repeat; }
+.ticket-stub::before { display: block; top: 0; bottom: 0; left: 0; width: 2px; height: 100%; border-radius: 0; background: repeating-linear-gradient(to bottom, #91a68c 0 3px, transparent 3px 9px); opacity: .8; }
+.ticket-stub::after { display: none; }
+.ticket-tear-edge { position: absolute; z-index: 2; top: 0; bottom: 0; left: -8px; width: 12px; opacity: 0; pointer-events: none; background: #e8e3d0 url('/receipt-paper-grain.svg') repeat; clip-path: polygon(55% 0, 100% 0, 100% 100%, 44% 100%, 75% 96%, 30% 92%, 66% 88%, 27% 83%, 71% 78%, 29% 73%, 68% 68%, 25% 63%, 70% 58%, 25% 53%, 67% 48%, 32% 43%, 75% 38%, 26% 33%, 70% 28%, 25% 23%, 69% 18%, 29% 13%, 72% 8%, 25% 4%); }
+.auth-ticket.is-tearing .ticket-tear-edge { animation: reveal-torn-edge 1.35s linear forwards; }
+.auth-ticket.is-tearing .ticket-stub { animation: ticket-tear-paper 1.35s cubic-bezier(.4,0,.5,1) forwards; }
+.auth-ticket.is-tearing .auth-card { animation: ticket-held 1.35s ease forwards; }
+@keyframes reveal-torn-edge { 0%, 15% { opacity: 0; clip-path: inset(0 0 100% 0); } 18% { opacity: 1; clip-path: inset(0 0 100% 0); } 65%,100% { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes ticket-tear-paper { 0%,12% { transform: translate(0,0) rotate(0); opacity: 1; } 24% { transform: translate(2px,-3px) rotate(-1deg); } 38% { transform: translate(4px,2px) rotate(1deg); } 58% { transform: translate(7px,5px) rotate(2deg); } 75% { transform: translate(18px,12px) rotate(5deg); opacity: 1; } 100% { transform: translate(105px,65px) rotate(17deg); opacity: 0; } }
+@media (max-width: 700px) { .auth-ticket { width: 100%; }.auth-card { grid-template-columns: 1fr; gap: 12px; min-height: 0; padding: 25px 20px; }.ticket-intro .auth-doodles { margin-bottom: 0; }.ticket-intro .auth-subtitle { margin: 5px 0; }.ticket-stub { flex-basis: 80px; } }
+@media (prefers-reduced-motion: reduce) { .auth-ticket.is-tearing .ticket-stub, .auth-ticket.is-tearing .auth-card, .auth-ticket.is-tearing .ticket-tear-edge { animation: none; } }
+
+/* A rounded ticket with matching half-circle notches at its tear line. */
+.auth-card { border-radius: 14px 0 0 14px; -webkit-mask-image: radial-gradient(circle 10px at 100% 0, transparent 98%, #000 100%), radial-gradient(circle 10px at 100% 100%, transparent 98%, #000 100%); -webkit-mask-composite: source-in; mask-image: radial-gradient(circle 10px at 100% 0, transparent 98%, #000 100%), radial-gradient(circle 10px at 100% 100%, transparent 98%, #000 100%); mask-composite: intersect; }
+.ticket-stub { border-radius: 0 14px 14px 0; -webkit-mask-image: radial-gradient(circle 10px at 0 0, transparent 98%, #000 100%), radial-gradient(circle 10px at 0 100%, transparent 98%, #000 100%); -webkit-mask-composite: source-in; mask-image: radial-gradient(circle 10px at 0 0, transparent 98%, #000 100%), radial-gradient(circle 10px at 0 100%, transparent 98%, #000 100%); mask-composite: intersect; }
+.ticket-tear-edge { left: 0; }
+.ticket-intro .avatar-picker { margin-top: 23px; }
+.ticket-intro .avatar-option { width: 47px; height: 47px; }
+.ticket-intro .auth-doodles { display: none; }
+.ticket-intro .avatar-options { gap: 8px; }
+@media (max-width: 700px) { .ticket-intro .avatar-picker { margin-top: 13px; }.ticket-intro .avatar-option { width: 40px; height: 40px; }.ticket-intro .avatar-options { gap: 5px; } }
+
+/* The cleaning thought uses the same soft pastel language as the garden. */
+.clean-bubble::before { background: url('/clean-cloud-pastel-fluffy-white.png') center / 100% 100% no-repeat; opacity: 1; }
+.cloud-thought { background: url('/clean-cloud-pastel-fluffy-white.png') center / contain no-repeat; opacity: .95; }
+.clean-bubble, .clean-bubble em { color: #496b5c; font: 16px/1.2 'Patrick Hand', cursive; font-style: normal; }
+.clean-bubble span { text-shadow: none; }
+@media (max-width: 480px) { .clean-bubble, .clean-bubble em { font-size: 14px; } }
+
+/* Creator signature rests on the stone, with room for the inscription. */
+.memorial-author {
+  position: absolute;
+  z-index: 6;
+  top: calc(2% + 137px);
+  left: calc(18% + 66px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 118px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4f7164;
+  font: 14px/1 'Patrick Hand', cursive;
+  cursor: pointer;
+}
+.memorial-author > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memorial-author-avatar { width: 22px; height: 22px; box-sizing: border-box; flex: none; display: grid; place-items: center; border: 1px solid #90a992; border-radius: 50%; background: #e1e9d3; overflow: hidden; }
+.memorial-author-avatar svg, .memorial-author-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.map-place-group:has(.memorial-author) .map-stone .engraved-copy { bottom: 20%; }
+@media (max-width: 600px) {
+  .memorial-author { top: calc(2% + 105px); left: calc(10% + 52.5px); max-width: 94px; font-size: 12px; }
+  .memorial-author-avatar { width: 20px; height: 20px; }
+}
+
+/* The white remove button is centred on the photo frame corner. */
+.stone-create-photo-wrap { position: relative; flex: none; width: 84px; height: 93px; transform: rotate(-3deg); }
+.scene .stone-create-attachments .stone-create-photo,
+.scene .stone-create.has-photo .stone-create-attachments .stone-create-photo { transform: none; }
+.photo-remove {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fffdf5;
+  color: #557669;
+  font: 21px/1 'Patrick Hand', cursive;
+  cursor: pointer;
+}
+@media (max-height: 700px), (max-width: 600px) { .stone-create-photo-wrap { width: 65px; height: 70px; } }
+.photo-error { margin: 0; color: #a35654; font: 14px 'Patrick Hand', cursive; text-align: center; }
+.note-author { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* The color exists only in the textured brush mark, with no rectangular fill. */
+.note-remove-confirm { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 12px; color: #687c69; font: 15px 'Patrick Hand', cursive; }
+.note-remove-confirm button, .note-remove-confirm button:last-child { position: relative; isolation: isolate; border: 0; border-radius: 0; padding: 6px 14px; background: transparent; color: #456d60; font: inherit; cursor: pointer; }
+.note-remove-confirm button::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #dce6c8; -webkit-mask: url('/pastel-count-mask.svg') center / 100% 100% no-repeat; mask: url('/pastel-count-mask.svg') center / 100% 100% no-repeat; transform: rotate(-4deg); }
+.note-remove-confirm button:last-child::before { background: #f0dbd1; transform: rotate(3deg); }
+
+/* Keep the printed paper's edge free of rectangular shadows. */
+.receipt-wrap, .receipt-feed { filter: none; }
+.receipt-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 18px; font-size: 13px; line-height: 1.5; }
+.receipt-stats span { white-space: nowrap; }
+/* Pointer use does not draw a box; keyboard navigation keeps its focus indication. */
+html[data-input-method="pointer"] :focus { outline: none !important; }
+input:focus, textarea:focus { outline: none !important; }
+input:focus-visible, textarea:focus-visible { text-decoration-color: #658b76; }
+
+/* The confirmation reads like a small line on the printed receipt. */
+.receipt-delete-confirm { flex-basis: 100%; color: #758c7c; font: 12px/1.5 "Courier New", Courier, monospace; }
+.receipt-delete-confirm > span { display: block; max-width: 30ch; }
+.receipt-delete-confirm > div { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; }
+.receipt-delete-confirm > div button { font: 13px/1.4 "Courier New", Courier, monospace; color: #52796a; }
+.receipt-delete-confirm > div button:first-child { color: #a56563; }
+.auth-error { color: #a56563; font: 14px 'Patrick Hand', cursive; margin: 4px 0; }
+
+/* Center the delete action beneath the stone. */
+.garden-delete {
+  position: absolute;
+  z-index: 6;
+  left: calc(18% + 66px);
+  top: calc(2% + 167px);
+  transform: translateX(-50%);
+  min-width: 48px;
+  min-height: 28px;
+  padding: 2px 5px;
+  border: 0;
+  background: transparent;
+  color: #805d50;
+  font: 14px/1 'Patrick Hand', cursive;
+  cursor: pointer;
+}
+.garden-delete-dialog p { margin: 0; font: 17px/1.4 'Patrick Hand', cursive; }
+.garden-delete-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 24px; }
+.garden-delete-actions button { padding: 7px 12px; border: 0; background: transparent; color: #52796a; font: 17px 'Patrick Hand', cursive; cursor: pointer; }
+.garden-delete-actions button:last-child { color: #a56563; }
+@media (max-width: 600px) {
+  .garden-delete { left: calc(10% + 52.5px); top: calc(2% + 135px); font-size: 13px; }
 }
