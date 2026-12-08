@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import "./App.css";
+import { supabase } from "./supabase";
+import type { User } from "@supabase/supabase-js";
 
 type Author = { id: string; name: string; avatar: AvatarKind; image: string };
 type Note = { id: number; text: string; anonymous: boolean; mine: boolean; author?: Author };
@@ -16,7 +18,9 @@ type Tomb = {
   flowerDay: string;
   cleanedAt: number;
   notes: Note[];
+  noteCount: number;
   image?: string;
+  imagePath?: string;
   author?: Author;
 };
 type AvatarKind = "fish" | "cat" | "flower" | "leaf" | "cloud" | "star";
@@ -37,6 +41,64 @@ function PastelAvatar({ kind, image }: { kind: AvatarKind; image?: string }) {
     {kind === "star" && <path d="M32 12L37 24L50 24L40 33L44 47L32 39L20 47L24 33L14 24L27 24Z" fill="#e8cb79"/>}
   </svg>;
 }
+function profileFromUser(user: User): PreviewProfile {
+  const metadata = user.user_metadata || {};
+  const candidate = metadata.avatar_kind;
+  const avatar: AvatarKind = avatarOptions.some(option => option.id === candidate) ? candidate as AvatarKind : "flower";
+  return { id: user.id, name: typeof metadata.display_name === "string" && metadata.display_name.trim() ? metadata.display_name.trim() : (user.email?.split("@")[0] || "Friend"), avatar, image: typeof metadata.avatar_url === "string" ? metadata.avatar_url : "" };
+}
+async function uploadAvatar(userId: string, image: string): Promise<string> {
+  if (!supabase || !image.startsWith("data:")) return image;
+  const blob = await (await fetch(image)).blob();
+  if (!["image/png", "image/jpeg"].includes(blob.type)) throw new Error("Please choose a PNG or JPEG photo.");
+  const path = `${userId}/${crypto.randomUUID()}.${blob.type === "image/png" ? "png" : "jpg"}`;
+  const { error } = await supabase.storage.from("Avatar").upload(path, blob, { contentType: blob.type });
+  if (error) throw error;
+  return supabase.storage.from("Avatar").getPublicUrl(path).data.publicUrl;
+}
+async function cleanPhotoMetadata(blob: Blob): Promise<Blob> {
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("Could not open this photo."));
+      image.src = url;
+    });
+    if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > 40000000)
+      throw new Error("Please choose a smaller photo.");
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare this photo.");
+    context.drawImage(image, 0, 0);
+    const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, blob.type, 0.94));
+    if (!result || result.type !== blob.type) throw new Error("Could not prepare this photo.");
+    return result;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function cleanupMemorialPhotos(): Promise<boolean> {
+  if (!supabase) return false;
+  const pending = await supabase.rpc("pending_memorial_photos");
+  if (pending.error) return false;
+  let complete = true;
+  for (const item of pending.data || []) {
+    const { error } = await supabase.storage.from("Photo").remove([item.path]);
+    if (error) { complete = false; continue; }
+    const ack = await supabase.rpc("ack_memorial_photo", { p_path: item.path });
+    if (ack.error || !ack.data) complete = false;
+  }
+  return complete;
+}
+function authMessage(code?: string): string {
+  if (code === "invalid_credentials") return "That email or password doesn't match. Please try again.";
+  if (code === "email_not_confirmed") return "Please confirm your email before signing in.";
+  if (code === "user_already_exists" || code === "email_exists") return "An account already exists for that email. Please sign in.";
+  if (code === "over_request_rate_limit" || code === "over_email_send_rate_limit") return "Too many attempts. Please wait a little and try again.";
+  if (code === "weak_password") return "Please choose a stronger password.";
+  return "We couldn't complete that just now. Please check your connection and try again.";
+}
+
 const gardens = [
   { name: "By the Sea", sub: "A quiet place by the water", headingSub: "Let the waves hold what’s on your heart.", class: "sea" },
   {
@@ -50,69 +112,6 @@ const gardens = [
     sub: "Where things find room to grow",
     headingSub: "Here, every memory has room to bloom.",
     class: "garden",
-  },
-];
-const initial: Tomb[] = [
-  {
-    id: 1,
-    garden: 0,
-    slot: 1,
-    name: "A chapter that ended",
-    epitaph: "Thank you for everything you taught me.",
-    description: "Some things can be cherished and released at the same time.",
-    anonymous: false,
-    mine: false,
-    flowers: 12,
-    flowerDay: "",
-    cleanedAt: Date.now() - 90000000,
-    notes: [
-      {
-        id: 1,
-        text: "May you find peace in what comes next.",
-        anonymous: true,
-        mine: false,
-      },
-      {
-        id: 2,
-        text: "May the days ahead be gentle with you.",
-        anonymous: false,
-        mine: false,
-      },
-      {
-        id: 3,
-        text: "Some things stay with us in the quietest ways.",
-        anonymous: true,
-        mine: false,
-      },
-    ],
-  },
-  {
-    id: 2,
-    garden: 0,
-    slot: 4,
-    name: "Old expectations",
-    epitaph: "I am allowed to begin again.",
-    description: "",
-    anonymous: true,
-    mine: false,
-    flowers: 4,
-    flowerDay: "",
-    cleanedAt: Date.now(),
-    notes: [],
-  },
-  {
-    id: 3,
-    garden: 2,
-    slot: 2,
-    name: "A summer goodbye",
-    epitaph: "Held close, then gently let go.",
-    description: "",
-    anonymous: false,
-    mine: false,
-    flowers: 8,
-    flowerDay: "",
-    cleanedAt: Date.now() - 90000000,
-    notes: [],
   },
 ];
 const today = () =>
@@ -135,54 +134,22 @@ function App() {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     return () => window.clearInterval(timer);
   }, []);
-  const [tombs, setTombs] = useState<Tomb[]>(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("let-it-rest-demo") || "",
-      ) as Tomb[];
-      return saved.map((t) =>
-        t.id === 1 && t.notes.length < 2
-          ? {
-              ...t,
-              notes: [
-                ...t.notes,
-                ...initial[0].notes.filter(
-                  (n) => !t.notes.some((existing) => existing.id === n.id),
-                ),
-              ],
-            }
-          : t,
-      );
-    } catch {
-      return initial;
-    }
-  });
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== "let-it-rest-demo" || event.newValue === null) return;
-      try { const next = JSON.parse(event.newValue); if (Array.isArray(next)) setTombs(next); } catch { /* Keep the current view if data cannot be read. */ }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const saved = localStorage.getItem("let-it-rest-demo");
-        const current: Tomb[] = saved ? JSON.parse(saved) : initial;
-        if (!Array.isArray(current) || current.some(t => t.id === 88990001)) return;
-        const slot = [0, 1, 2, 3, 4, 5].find(n => !current.some(t => t.garden === 1 && t.slot === n));
-        if (slot === undefined) return;
-        const next: Tomb[] = [...current, { id: 88990001, garden: 1, slot, name: 'A little summer', epitaph: 'Some memories bloom quietly.', description: 'I remember the afternoon light, the green hills, and the quiet joy of being there. Some moments stay with us like flowers pressed between pages.', anonymous: true, mine: false, flowers: 3, flowerDay: '', cleanedAt: Date.now(), notes: [], image: '/hills-pastel.png' }];
-        localStorage.setItem("let-it-rest-demo", JSON.stringify(next));
-        setTombs(next);
-      } catch { /* Keep the existing memories if storage is unavailable. */ }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const [tombs, setTombs] = useState<Tomb[]>([]);
+  const [memorialError, setMemorialError] = useState("");
+  const [memorialLoading, setMemorialLoading] = useState(true);
+  const [memorialPending, setMemorialPending] = useState(false);
+  const [interactionPending, setInteractionPending] = useState(false);
+  const [memorialVersion, setMemorialVersion] = useState(0);
+  const hasLoadedMemorials = useRef(false);
   const [controlsTop, setControlsTop] = useState(0);
   const [controlsX, setControlsX] = useState(0);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [notice, setNotice] = useState("");
   const [focused, setFocused] = useState<number | null>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  const noteRequests = useRef<Record<string, string>>({});
+  const cleaningPhotos = useRef(false);
   const [flying, setFlying] = useState<"flower" | "letter" | "clean" | null>(
     null,
   );
@@ -202,7 +169,9 @@ function App() {
     const timer = window.setTimeout(() => setCleanBubble(false), 3000);
     return () => window.clearTimeout(timer);
   }, [cleanBubble]);
-  const [reading, setReading] = useState<Note | null>(null);
+  const [reading, setReading] = useState<boolean>(false);
+  const [notesLoading, setNotesLoading] = useState(false);
+  const [notesError, setNotesError] = useState("");
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [inscriptionOpen, setInscriptionOpen] = useState(false);
   useEffect(() => {
@@ -216,11 +185,25 @@ function App() {
   const [view, setView] = useState<
     "home" | "garden" | "tomb" | "create" | "profile" | "auth"
   >("home");
+  useEffect(() => {
+    if (view !== "garden" && view !== "profile") return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") setMemorialVersion(v => v + 1);
+    };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [view]);
   const [garden, setGarden] = useState(0);
   const [archiveGarden, setArchiveGarden] = useState(0);
-  const [profile, setProfile] = useState<PreviewProfile | null>(() => {
-    try { return JSON.parse(sessionStorage.getItem("tomb-profile-preview") || "null") as PreviewProfile | null; } catch { return null; }
-  });
+  const [profile, setProfile] = useState<PreviewProfile | null>(null);
+  const [authPending, setAuthPending] = useState(false);
+  const [authNotice, setAuthNotice] = useState("");
   const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
   const [ticketTearing, setTicketTearing] = useState(false);
   const ticketTimer = useRef<number | null>(null);
@@ -238,27 +221,83 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [photoError, setPhotoError] = useState("");
   const [avatarError, setAvatarError] = useState("");
-  const storeProfile = (next: PreviewProfile | null) => {
-    setProfile(next);
-    try { if (next) sessionStorage.setItem("tomb-profile-preview", JSON.stringify(next)); else sessionStorage.removeItem("tomb-profile-preview"); } catch { /* Preview remains available until refresh. */ }
+  const [avatarReading, setAvatarReading] = useState(false);
+  const [avatarInvalid, setAvatarInvalid] = useState(false);
+  const avatarReadVersion = useRef(0);
+  useEffect(() => {
+    sessionStorage.removeItem("tomb-profile-preview");
+    if (!supabase) return;
+    sessionStorage.removeItem("password-recovery");
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setProfile(session?.user ? profileFromUser(session.user) : null);
+      if (!session) { setEditingProfile(false); avatarReadVersion.current++; setAvatarReading(false); }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  useEffect(() => {
+    let active = true;
+    localStorage.removeItem("let-it-rest-demo");
+    const load = async () => {
+      if (!supabase) { setMemorialError("The memorial connection is not configured."); setMemorialLoading(false); return; }
+      if (!hasLoadedMemorials.current) setMemorialLoading(true);
+      const [memorials, activity] = await Promise.all([supabase.rpc("list_app_memorials"), supabase.rpc("list_app_interaction_summaries")]);
+      const { data, error } = memorials;
+      if (!active) return;
+      if (error || activity.error) { setMemorialError("Could not load memorials. Please check your connection and try again."); setMemorialLoading(false); return; }
+      const interactions = new Map<number, { flowers: number; flower_today: boolean; cleaned_at: string; note_count: number }>((activity.data || []).map((r: { tomb_id: number; flowers: number; flower_today: boolean; cleaned_at: string; note_count: number }) => [r.tomb_id, r]));
+      const rows = data || [];
+      if (selectedIdRef.current !== null && !rows.some((row: { id: number }) => row.id === selectedIdRef.current)) {
+        selectedIdRef.current = null;
+        setFocused(null); setSelected(null); setReading(false); setNoteOpen(false); setMemoryOpen(false); setInscriptionOpen(false);
+        setNotice("This memorial is no longer available."); window.setTimeout(() => setNotice(""), 3000);
+      }
+      setTombs(previous => rows.map((r: { id: number; garden: number; slot: number; name: string; epitaph: string; description: string; image_path: string | null; anonymous: boolean; mine: boolean; author_id: string | null; author_name: string | null; author_avatar: string | null; author_image: string | null; created_at: string }) => {
+        const cached = interactions.get(r.id);
+        const kind = avatarOptions.some(a => a.id === r.author_avatar) ? r.author_avatar as AvatarKind : "flower";
+        return { id: r.id, garden: r.garden, slot: r.slot, name: r.name, epitaph: r.epitaph, description: r.description || "", anonymous: r.anonymous, mine: r.mine, imagePath: r.image_path || undefined, image: r.image_path ? supabase!.storage.from("Photo").getPublicUrl(r.image_path).data.publicUrl : undefined, author: !r.anonymous && r.author_id ? { id: r.author_id, name: r.author_name || "A visitor", avatar: kind, image: r.author_image || "" } : undefined, flowers: cached?.flowers || 0, flowerDay: cached?.flower_today ? today() : "", cleanedAt: cached?.cleaned_at ? new Date(cached.cleaned_at).getTime() : new Date(r.created_at).getTime(), notes: previous.find(t => t.id === r.id)?.notes || [], noteCount: Number(cached?.note_count || 0) };
+      }));
+      hasLoadedMemorials.current = true;
+      setMemorialError("");
+      setMemorialLoading(false);
+    };
+    void load();
+    return () => { active = false; };
+  }, [profile?.id, memorialVersion]);
+  useEffect(() => {
+    if (!profile?.id || cleaningPhotos.current) return;
+    cleaningPhotos.current = true;
+    void cleanupMemorialPhotos().catch(() => false).finally(() => { cleaningPhotos.current = false; });
+  }, [profile?.id, memorialVersion]);
+  const selectPresetAvatar = (kind: AvatarKind) => {
+    avatarReadVersion.current++; setAvatarReading(false); setAvatarChoice(kind); setAvatarImage(""); setAvatarError(""); setAvatarInvalid(false);
+  };
+  const closeProfileEdit = () => {
+    if (authPending) return;
+    avatarReadVersion.current++; setAvatarReading(false); setEditingProfile(false);
   };
   const chooseAvatarPhoto = (file?: File) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setAvatarError("Please choose an image."); return; }
-    if (file.size > 3 * 1024 * 1024) { setAvatarError("Please choose an image smaller than 3 MB for this preview."); return; }
-    setAvatarError("");
+    const version = ++avatarReadVersion.current;
+    setAvatarReading(false);
+    if (!["image/png", "image/jpeg"].includes(file.type)) { setAvatarImage(""); setAvatarError("Please choose a PNG or JPEG photo."); setAvatarInvalid(true); return; }
+    if (file.size > 3 * 1024 * 1024) { setAvatarImage(""); setAvatarError("Please choose a photo smaller than 3 MB."); setAvatarInvalid(true); return; }
+    setAvatarError(""); setAvatarInvalid(false); setAvatarReading(true);
     const reader = new FileReader();
-    reader.onload = () => setAvatarImage(String(reader.result));
-    reader.onerror = () => setAvatarError("Could not open this image. Please try another.");
+    const fail = () => { if (version === avatarReadVersion.current) { setAvatarImage(""); setAvatarError("Could not open this image. Please try another."); setAvatarInvalid(true); setAvatarReading(false); } };
+    reader.onload = () => {
+      if (version !== avatarReadVersion.current) return;
+      const image = new Image();
+      image.onload = () => { if (version === avatarReadVersion.current) { setAvatarImage(String(reader.result)); setAvatarReading(false); } };
+      image.onerror = fail;
+      image.src = String(reader.result);
+    };
+    reader.onerror = fail;
     reader.readAsDataURL(file);
   };
-  const [selected, setSelected] = useState<number | null>(null);
   const [slot, setSlot] = useState(0);
-  const [noteOpen, setNoteOpen] = useState(false);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [note, setNote] = useState("");
   const [anonymous, setAnonymous] = useState(false);
-  const [notice, setNotice] = useState("");
   const noteDrafts = useRef<Record<number, { text: string; anonymous: boolean }>>({});
   const createDrafts = useRef<Record<string, { name: string; epitaph: string; description: string; anonymous: boolean; image: string }>>({});
   const emptyForm = { name: "", epitaph: "", description: "", anonymous: false, image: "" };
@@ -269,34 +308,63 @@ function App() {
     anonymous: false,
     image: "",
   });
-  const commit = (change: (items: Tomb[]) => Tomb[] | null) => {
+  const deleteMemorial = async (id: number) => {
+    if (!supabase || memorialPending) return false;
+    setMemorialPending(true);
     try {
-      const saved = localStorage.getItem("let-it-rest-demo");
-      const current: Tomb[] = saved ? JSON.parse(saved) : tombs;
-      if (!Array.isArray(current)) throw new Error("Invalid saved data");
-      const next = change(current);
-      if (!next) return false;
-      localStorage.setItem("let-it-rest-demo", JSON.stringify(next));
-      setTombs(next);
+      const item = tombs.find(t => t.id === id && t.mine);
+      if (!item) throw new Error("Not found");
+      const { data, error } = await supabase.rpc("delete_owned_memorial", { memorial_id: id });
+      if (error || !data) throw error || new Error("Not allowed");
+      setTombs(current => current.filter(t => t.id !== id));
+      if (item.imagePath) {
+        const cleaned = await cleanupMemorialPhotos().catch(() => false);
+        if (!cleaned) flash("The memorial was removed. Its photo will be cleaned up when you reconnect.");
+      }
       return true;
-    } catch { flash("Could not save on this device. Please check your storage and try again."); return false; }
+    } catch { flash("Could not delete this memorial. Please try again."); return false; }
+    finally { setMemorialPending(false); }
   };
-  const currentAuthor = (): Author | undefined => profile ? { id: profile.id || "preview-current", name: profile.name, avatar: profile.avatar, image: profile.image } : undefined;
   const openPublicAuthor = (author: Author) => { closeFocus(); setPublicAuthor(profile && author.id === (profile.id || "preview-current") ? null : author); setArchiveGarden(0); setView("profile"); };
   const closeCreate = () => { createDrafts.current[`${garden}:${slot}`] = form; setDescriptionOpen(false); setPhotoError(""); setView("garden"); };
-  const openCreate = (i: number) => { setForm(createDrafts.current[`${garden}:${i}`] || { ...emptyForm }); setPhotoError(""); setSlot(i); setView("create"); };
-  const openNote = () => { const draft = selected === null ? undefined : noteDrafts.current[selected]; setNote(draft?.text || ""); setAnonymous(draft?.anonymous || false); setNoteOpen(true); };
+  const openCreate = (i: number) => { if (!requireAccount()) return; setForm(createDrafts.current[`${garden}:${i}`] || { ...emptyForm }); setPhotoError(""); setSlot(i); setView("create"); };
+  const openNote = () => { if (!requireAccount()) return; const draft = selected === null ? undefined : noteDrafts.current[selected]; setNote(draft?.text || ""); setAnonymous(draft?.anonymous || false); setNoteOpen(true); };
   const closeNote = () => { if (selected !== null) noteDrafts.current[selected] = { text: note, anonymous }; setNoteOpen(false); };
   const tomb = tombs.find((t) => t.id === selected);
   const flash = (s: string) => {
     setNotice(s);
     window.setTimeout(() => setNotice(""), 3000);
   };
-  const update = (fn: (t: Tomb) => Tomb) => commit(current => {
-    if (!current.some(t => t.id === selected)) { flash("This memorial is no longer available."); return null; }
-    return current.map(t => t.id === selected ? fn(t) : t);
-  });
-  const closeReading = () => { setReading(null); setRemoveNoteId(null); };
+  const requireAccount = () => {
+    if (profile?.id) return true;
+    closeFocus(); setAuthMode("signin"); setAuthNotice("Please sign in to take part."); setView("auth");
+    return false;
+  };
+  const performInteraction = async (name: string, args: Record<string, unknown>) => {
+    if (!requireAccount() || !supabase || interactionPending) return null;
+    setInteractionPending(true);
+    try {
+      const { data, error } = await supabase.rpc(name, args);
+      if (error) throw error;
+      return data;
+    } catch { flash("Could not complete this just now. Please try again."); return null; }
+    finally { setInteractionPending(false); }
+  };
+  const closeReading = () => { setReading(false); setRemoveNoteId(null); };
+  useEffect(() => {
+    if (!reading || selected === null || !supabase) return;
+    let active = true;
+    const loadNotes = async () => {
+      setNotesLoading(true); setNotesError("");
+      const { data, error } = await supabase!.rpc("list_app_memorial_notes", { p_tomb: selected });
+      if (!active) return;
+      if (error) setNotesError("Could not load notes. Please close and try again.");
+      else setTombs(current => current.map(t => t.id === selected ? { ...t, notes: data || [] } : t));
+      setNotesLoading(false);
+    };
+    void loadNotes();
+    return () => { active = false; };
+  }, [reading, selected, memorialVersion, profile?.id]);
   const sendOffering = (kind: "flower" | "letter", source: HTMLElement, onArrival: () => void) => {
     if (offeringTimer.current !== null) return;
     const from = source.getBoundingClientRect();
@@ -343,9 +411,10 @@ function App() {
       ),
     );
     setSelected(id);
+    selectedIdRef.current = id;
     setFocused(id);
   };
-  const closeFocus = () => { setMemoryOpen(false); setInscriptionOpen(false); setReading(null); setRemoveNoteId(null); setCleanBubble(false); setFocused(null); setSelected(null); };
+  const closeFocus = () => { selectedIdRef.current = null; setMemoryOpen(false); setInscriptionOpen(false); setReading(false); setRemoveNoteId(null); setCleanBubble(false); setFocused(null); setSelected(null); };
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -353,7 +422,7 @@ function App() {
       else if (deleteId !== null) setDeleteId(null);
       else if (removeNoteId !== null) setRemoveNoteId(null);
       else if (descriptionOpen && view === "create") setDescriptionOpen(false);
-      else if (editingProfile) setEditingProfile(false);
+      else if (editingProfile && !authPending) closeProfileEdit();
       else if (noteOpen) closeNote();
       else if (reading) closeReading();
       else if (memoryOpen) setMemoryOpen(false);
@@ -364,41 +433,36 @@ function App() {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   });
-  const create = () => {
-    if (!form.name.trim() || !form.epitaph.trim()) {
-      flash("Please add a name and an epitaph.");
-      return;
-    }
-    const t: Tomb = {
-      id: Date.now(),
-      garden,
-      slot,
-      name: form.name.trim(),
-      epitaph: form.epitaph.trim(),
-      description: form.description,
-      anonymous: form.anonymous,
-      author: form.anonymous ? undefined : currentAuthor(),
-      image: form.image,
-      mine: true,
-      flowers: 0,
-      flowerDay: "",
-      cleanedAt: Date.now(),
-      notes: [],
-    };
-    if (!commit(current => {
-      if (current.some(item => item.garden === garden && item.slot === slot)) { flash("This place is no longer available. Please choose another."); return null; }
-      return [...current, t];
-    })) return;
-    delete createDrafts.current[`${garden}:${slot}`];
-    setForm({
-      name: "",
-      epitaph: "",
-      description: "",
-      anonymous: false,
-      image: "",
-    });
-    setView("garden");
-    flash("Your memorial has found its place.");
+  const create = async () => {
+    if (!profile?.id) { createDrafts.current[`${garden}:${slot}`] = form; flash("Please sign in before placing a memorial."); setAuthMode("signin"); setView("auth"); return; }
+    if (!supabase || memorialPending || memorialLoading || memorialError) return;
+    if (!form.name.trim() || !form.epitaph.trim()) { flash("Please add a name and an epitaph."); return; }
+    setMemorialPending(true);
+    let imagePath: string | null = null;
+    try {
+      if (form.image) {
+        const sourceBlob = await (await fetch(form.image)).blob();
+        const blob = await cleanPhotoMetadata(sourceBlob);
+        const ext = blob.type === "image/png" ? "png" : blob.type === "image/jpeg" ? "jpg" : blob.type === "image/webp" ? "webp" : "";
+        if (!ext) throw new Error("Please choose a PNG, JPEG or WebP photo.");
+        imagePath = `memorials/${crypto.randomUUID()}.${ext}`;
+        const uploaded = await supabase.storage.from("Photo").upload(imagePath, blob, { contentType: blob.type });
+        if (uploaded.error) { imagePath = null; throw uploaded.error; }
+        const tracked = await supabase.rpc("track_memorial_photo", { p_path: imagePath });
+        if (tracked.error || !tracked.data) throw tracked.error || new Error("Could not prepare this photo.");
+      }
+      const { error } = await supabase.rpc("create_app_memorial", { p_garden: garden, p_slot: slot, p_name: form.name.trim(), p_epitaph: form.epitaph.trim(), p_description: form.description, p_anonymous: form.anonymous, p_image_path: imagePath });
+      if (error) throw error;
+      delete createDrafts.current[`${garden}:${slot}`];
+      setForm({ ...emptyForm }); setView("garden"); setMemorialVersion(v => v + 1);
+      flash("Your memorial has found its place.");
+    } catch (error) {
+      // The create request may have committed even if its response was lost.
+      // Never remove its photo here: the cleanup queue excludes images in use.
+      const message = error instanceof Error ? error.message : "";
+      flash(message.startsWith("Please choose") ? message : "Could not place this memorial. The place may already be taken; please try again.");
+      setMemorialVersion(v => v + 1);
+    } finally { setMemorialPending(false); }
   };
   return (
     <div
@@ -498,8 +562,11 @@ function App() {
             <h1>{gardens[garden].name}</h1>
             <p>{gardens[garden].headingSub}</p>
           </div>
-          <div className={"plots " + (focused !== null ? "is-focused" : "")}>
-            {Array.from({ length: 6 }, (_, i) => {
+          {memorialError && <p role="alert">{memorialError} <button onClick={() => setMemorialVersion(v => v + 1)}>Try again</button></p>}
+          {memorialLoading && <p role="status">Loading memorials…</p>}
+          {[0, 1].map((section) => <div key={section} className={"plots " + (focused !== null ? "is-focused" : "")}>
+            {Array.from({ length: 6 }, (_, position) => {
+              const i = section * 6 + position;
               const item = tombs.find(
                 (t) => t.garden === garden && t.slot === i,
               );
@@ -508,7 +575,7 @@ function App() {
                   key={i}
                   className={
                     "map-place p" +
-                    i +
+                    position +
                     (focused === item?.id ? " focused-place" : "")
                   }
                 >
@@ -583,26 +650,24 @@ function App() {
                           <span>{item.flowers}</span>
                         </div>
                       )}
-                      {item.notes.length > 0 && (
+                      {item.noteCount > 0 && (
                         <button
                           className={"map-note " + (focused === item.id && offeringArrival === "letter" ? "offering-arrived" : "")}
                           aria-label={"Read note at " + item.name}
-                          onClick={() => {
-                            setSelected(item.id);
-                            setReading(item.notes[0]);
-                          }}
+                          onClick={() => { setSelected(item.id); setReading(true); }}
                         >
                           <img
                             src="/pastel-closed-invitation-envelope.png"
                             alt=""
                           />
-                          <span>{item.notes.length}</span>
+                          <span>{item.noteCount}</span>
                         </button>
                       )}
                     </div>
                   ) : (
                     <button
                       className="map-empty"
+                      disabled={memorialLoading || !!memorialError}
                       onClick={() => {
                         openCreate(i);
                       }}
@@ -615,7 +680,7 @@ function App() {
                 </div>
               );
             })}
-          </div>
+          </div>)}
           <p className="garden-guide">
             Touch a stone to visit, or choose an open place to leave something
             behind.
@@ -675,7 +740,9 @@ function App() {
           {offeringFlight && <img className="offering-flight" aria-hidden="true" src={offeringFlight.kind === "flower" ? "/sea-pastel-flowers.png" : "/pastel-closed-invitation-envelope.png"} style={{ "--flight-x": `${offeringFlight.x}px`, "--flight-y": `${offeringFlight.y}px`, "--flight-dx": `${offeringFlight.dx}px`, "--flight-dy": `${offeringFlight.dy}px` } as React.CSSProperties} />}
             <div className="rituals">
               <button
-                onClick={() => {
+                disabled={interactionPending}
+                onClick={async () => {
+                  if (!requireAccount()) return;
                   if (!dirty) {
                     const stone = document
                       .querySelector(".focused-place .map-stone")
@@ -697,9 +764,10 @@ function App() {
                     window.setTimeout(() => setCleanBubble(true), 0);
                     return;
                   }
-                  update((t) => ({ ...t, cleanedAt: Date.now() }));
-                  sendAnimation("clean");
-                  flash("Thank you for tending this place.");
+                  const result = await performInteraction("clean_app_memorial", { p_tomb: tomb.id });
+                  if (result === null) return;
+                  if (result) sendAnimation("clean");
+                  setMemorialVersion(v => v + 1);
                 }}
               >
                 <span className="ritual-sparkle" aria-hidden="true">
@@ -707,14 +775,19 @@ function App() {
                 </span>
                 <span>Gently clean</span>
               </button>
-              <button disabled={!!offeringFlight} onClick={openNote}>
+              <button disabled={!!offeringFlight || interactionPending} onClick={openNote}>
                 <img className="ritual-image ritual-letter" src="/pastel-closed-invitation-envelope.png" alt="" />
                 <span>Leave a note</span>
               </button>
-              <button disabled={tomb.flowerDay === today() || !!offeringFlight} onClick={(event) => {
-                sendOffering("flower", event.currentTarget, () => {
-                  update((t) => ({ ...t, flowers: t.flowers + 1, flowerDay: today() }));
-                });
+              <button disabled={tomb.flowerDay === today() || !!offeringFlight || interactionPending} onClick={async (event) => {
+                const source = event.currentTarget;
+                const result = await performInteraction("leave_app_flower", { p_tomb: tomb.id });
+                if (result === null) return;
+                if (result) {
+                  setTombs(current => current.map(t => t.id === tomb.id ? { ...t, flowers: t.flowers + 1, flowerDay: today() } : t));
+                  sendOffering("flower", source, () => setMemorialVersion(v => v + 1));
+                }
+                else setMemorialVersion(v => v + 1);
               }}>
                 <img className="ritual-image ritual-flower" src={garden < 3 ? "/sea-pastel-flowers.png" : "/flowers.png"} alt="" />
                 <span>{tomb.flowerDay === today() ? "Flower left today" : "Leave a flower"}</span>
@@ -754,12 +827,12 @@ function App() {
               )}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   e.target.value = "";
                   if (!f) return;
-                  if (!f.type.startsWith("image/")) { setPhotoError("Please choose an image."); return; }
+                  if (!["image/png", "image/jpeg", "image/webp"].includes(f.type)) { setPhotoError("Please choose a PNG, JPEG or WebP photo."); return; }
                   if (f.size > 3 * 1024 * 1024) { setPhotoError("Please choose an image smaller than 3 MB."); return; }
                   setPhotoError("");
                   const reader = new FileReader();
@@ -811,7 +884,7 @@ function App() {
                 Anonymous
               </label>
             </fieldset>
-            <button className="stone-create-submit" onClick={create}>
+            <button className="stone-create-submit" disabled={memorialPending || memorialLoading || !!memorialError} onClick={create}>
               Place this memorial <span>↗</span>
             </button>
           </div>
@@ -821,44 +894,66 @@ function App() {
         <div className="description-overlay" onClick={() => setDescriptionOpen(false)}>
           <div className="description-sheet" role="dialog" aria-modal="true" aria-label="Write more details" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="description-close" aria-label="Close writing paper" onClick={() => setDescriptionOpen(false)}>×</button>
-            <textarea autoFocus aria-label="More details (optional)" value={form.description} onChange={(e) => setForm((current) => ({ ...current, description: e.target.value }))} placeholder="A little more, if you wish..." />
+            <textarea autoFocus maxLength={10000} aria-label="More details (optional)" value={form.description} onChange={(e) => setForm((current) => ({ ...current, description: e.target.value }))} placeholder="A little more, if you wish..." />
             <button type="button" className="description-done" onClick={() => setDescriptionOpen(false)}>Done ↗</button>
           </div>
         </div>
       )}
       {view === "auth" && (
         <main className="auth-page">
-          <button className="auth-back" type="button" disabled={ticketTearing} onClick={() => setView("home")}>← <span>Back to the beginning</span></button>
+          <button className="auth-back" type="button" disabled={ticketTearing || authPending} onClick={() => setView("home")}>← <span>Back to the beginning</span></button>
           <div className={"auth-ticket " + (ticketTearing ? "is-tearing" : "")} key={authMode}>
           <div className="auth-card">
             <div className="ticket-intro">
             <div className="auth-doodles" aria-hidden="true"><span><PastelAvatar kind="flower" /></span><span><PastelAvatar kind="fish" /></span></div>
             <h1>{authMode === "signup" ? "A little place for you" : "Welcome back"}</h1>
             <p className="auth-subtitle">{authMode === "signup" ? "Come as you are. Stay as long as you need." : "Your little space is here for you."}</p>
-            {authMode === "signup" && <div className="avatar-picker"><p>Pick a little piece of you</p><div className="avatar-options">{avatarOptions.map((option) => <button key={option.id} type="button" className={"avatar-option " + (!avatarImage && avatarChoice === option.id ? "is-selected" : "")} aria-label={option.label} aria-pressed={!avatarImage && avatarChoice === option.id} onClick={() => { setAvatarChoice(option.id); setAvatarImage(""); setAvatarError(""); }}><PastelAvatar kind={option.id} /></button>)}<label className={"avatar-option avatar-upload " + (avatarImage ? "is-selected" : "")} aria-label="Upload an avatar">{avatarImage ? <PastelAvatar kind={avatarChoice} image={avatarImage} /> : <span>＋</span>}<input type="file" accept="image/*" onChange={(e) => chooseAvatarPhoto(e.target.files?.[0])} /></label></div><small>Or bring a photo of your own</small>{avatarError && <small role="alert">{avatarError}</small>}</div>}
+            {authMode === "signup" && <div className="avatar-picker"><p>Pick a little piece of you</p><div className="avatar-options">{avatarOptions.map((option) => <button key={option.id} type="button" className={"avatar-option " + (!avatarImage && avatarChoice === option.id ? "is-selected" : "")} aria-label={option.label} aria-pressed={!avatarImage && avatarChoice === option.id} disabled={authPending || ticketTearing} onClick={() => selectPresetAvatar(option.id)}><PastelAvatar kind={option.id} /></button>)}<label className={"avatar-option avatar-upload " + (avatarImage ? "is-selected" : "")} aria-label="Upload an avatar">{avatarImage ? <PastelAvatar kind={avatarChoice} image={avatarImage} /> : <span>＋</span>}<input type="file" accept="image/png,image/jpeg" disabled={authPending || ticketTearing} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; chooseAvatarPhoto(file); }} /></label></div><small>Or bring a photo of your own</small>{avatarReading && <small role="status">Preparing photo…</small>}{avatarError && <small role="alert">{avatarError}</small>}</div>}
             </div>
             <div className="ticket-form-panel">
-            <form className="auth-form" onSubmit={(event) => {
+            <form className="auth-form" onSubmit={async (event) => {
               event.preventDefault();
-              const displayName = authMode === "signup" ? authName.trim() : (authEmail.split("@")[0] || "Friend");
-              if (!displayName) { setAuthError("Please add a name."); return; }
-              setAuthError("");
-              if (ticketTearing) return;
-              const nextProfile = { id: `preview:${authEmail.trim().toLowerCase()}`, name: displayName, avatar: avatarChoice, image: avatarImage };
-              setTicketTearing(true);
-              const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-              ticketTimer.current = window.setTimeout(() => {
-                storeProfile(nextProfile); setAuthPassword(""); setTicketTearing(false); setPublicAuthor(null); setView("profile"); ticketTimer.current = null;
-              }, reduceMotion ? 0 : 1450);
+              const displayName = authName.trim();
+              if (authMode === "signup" && !displayName) { setAuthError("Please add a name."); return; }
+              if (!supabase) { setAuthError("The account connection is not configured yet."); return; }
+              if (authPending || ticketTearing || (authMode === "signup" && (avatarReading || avatarInvalid))) return;
+              setAuthError(""); setAuthNotice(""); setAuthPending(true);
+              try {
+                const result = authMode === "signup"
+                  ? await supabase.auth.signUp({ email: authEmail.trim(), password: authPassword, options: { data: { display_name: displayName, avatar_kind: avatarChoice } } })
+                  : await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+                if (result.error) { setAuthError(authMessage(result.error.code)); return; }
+                if (!result.data.session || !result.data.user) {
+                  setAuthPassword(""); setAuthMode("signin");
+                  setAuthNotice("Please check your email to confirm your account, then sign in. If you chose a photo, add it in your profile after signing in.");
+                  return;
+                }
+                if (authMode === "signup" && avatarImage.startsWith("data:")) {
+                  try {
+                    const url = await uploadAvatar(result.data.user.id, avatarImage);
+                    const updated = await supabase.auth.updateUser({ data: { avatar_url: url } });
+                    if (updated.error) throw updated.error;
+                  } catch {
+                    setAuthNotice("Your account was created, but the photo could not be uploaded. You can add it in your profile later.");
+                  }
+                }
+                setAuthPassword(""); setTicketTearing(true);
+                const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                ticketTimer.current = window.setTimeout(() => {
+                  setTicketTearing(false); setPublicAuthor(null); setView("profile"); ticketTimer.current = null;
+                }, reduceMotion ? 0 : 1450);
+              } catch { setAuthError(authMessage()); }
+              finally { setAuthPending(false); }
             }}>
-              {authMode === "signup" && <label><span className="visually-hidden">Display name</span><input required maxLength={32} autoComplete="nickname" value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="What should we call you?" /></label>}
-              <label><span className="visually-hidden">Email</span><input type="email" required autoComplete="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Your email" /></label>
-              <label><span className="visually-hidden">Password</span><input type="password" required minLength={6} autoComplete={authMode === "signup" ? "new-password" : "current-password"} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password" /></label>
-              <button className="auth-submit" type="submit" disabled={ticketTearing}>{authMode === "signup" ? "Create my account" : "Come on in"} <span>↗</span></button>
+              {authMode === "signup" && <label><span className="visually-hidden">Display name</span><input required disabled={authPending || ticketTearing} maxLength={32} autoComplete="nickname" value={authName} onChange={(e) => setAuthName(e.target.value)} placeholder="What should we call you?" /></label>}
+              <label><span className="visually-hidden">Email</span><input type="email" required disabled={authPending || ticketTearing} autoComplete="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} placeholder="Your email" /></label>
+              <label><span className="visually-hidden">Password</span><input type="password" required disabled={authPending || ticketTearing} minLength={authMode === "signup" ? 6 : undefined} autoComplete={authMode === "signup" ? "new-password" : "current-password"} value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} placeholder="Password" /></label>
+              <button className="auth-submit" type="submit" disabled={ticketTearing || authPending || (authMode === "signup" && (avatarReading || avatarInvalid))}>{authMode === "signup" ? "Create my account" : "Come on in"} <span>↗</span></button>
             </form>
             {authError && <p className="auth-error" role="alert">{authError}</p>}
-            <p className="auth-switch">{authMode === "signup" ? "Already have an account?" : "New here?"} <button type="button" disabled={ticketTearing} onClick={() => { setAuthMode(authMode === "signup" ? "signin" : "signup"); setAuthPassword(""); setAuthError(""); }}>{authMode === "signup" ? "Sign in" : "Create an account"}</button></p>
-            <p className="auth-preview-note">A preview for now · accounts aren’t connected yet</p>
+            {authNotice && <p className="auth-preview-note" role="status">{authNotice}</p>}
+            <p className="auth-switch">{authMode === "signup" ? "Already have an account?" : "New here?"} <button type="button" disabled={ticketTearing || authPending} onClick={() => { setAuthMode(authMode === "signup" ? "signin" : "signup"); setAuthPassword(""); setAuthError(""); setAuthNotice(""); }}>{authMode === "signup" ? "Sign in" : "Create an account"}</button></p>
+
             </div>
           </div>
           <aside className="ticket-stub" aria-hidden="true"><span className="ticket-tear-edge" /><span className="ticket-stub-kicker">A LITTLE</span><span className="ticket-stub-title">invitation</span><span className="ticket-stub-art"><img src="/pastel-invitation-envelope.png" alt="" /></span><span className="ticket-stub-foot">JUST FOR YOU<br />✳</span></aside>
@@ -875,7 +970,8 @@ function App() {
               <div className="receipt-inner">
                 <header className="receipt-heading">
                   <h1>{publicAuthor ? `${publicAuthor.name}’s memorials` : "My memorials"}</h1>
-                  {!publicAuthor && profile && <button type="button" className="receipt-account-button" onClick={() => { setAuthName(profile.name); setAvatarChoice(profile.avatar); setAvatarImage(profile.image); setAvatarError(""); setEditingProfile(true); }}>My profile ✎</button>}
+                  {authNotice && <p className="auth-preview-note" role="status">{authNotice}</p>}
+                  {!publicAuthor && profile && <button type="button" className="receipt-account-button" onClick={() => { setAuthName(profile.name); setAvatarChoice(profile.avatar); setAvatarImage(profile.image); setAvatarError(""); setAvatarInvalid(false); setEditingProfile(true); }}>My profile ✎</button>}
                 </header>
                 <div className="receipt-tabs" role="tablist" aria-label="Choose a garden">
                   {gardens.map((g, i) => (
@@ -907,11 +1003,11 @@ function App() {
                               <span className="keepsake-clip" />
                             </div>}
                             {t.flowers > 0 && <div className="map-flowers"><img src="/sea-pastel-flowers.png" alt="" /><span>{t.flowers}</span></div>}
-                            {t.notes.length > 0 && <div className="map-note"><img src="/pastel-closed-invitation-envelope.png" alt="" /><span>{t.notes.length}</span></div>}
+                            {t.noteCount > 0 && <div className="map-note"><img src="/pastel-closed-invitation-envelope.png" alt="" /><span>{t.noteCount}</span></div>}
                           </div>
                         </div>
-                        <div className="receipt-memory-info"><span>{t.anonymous ? 'ANONYMOUS' : 'SHARED WITH MY NAME'}</span><div className="receipt-stats"><span>✿ Flowers: {t.flowers}</span><span>✉ Notes: {t.notes.length}</span><span>{now - t.cleanedAt >= 86400000 ? 'Needs care' : 'Clean'}</span></div>
-                          <div className="receipt-actions"><button onClick={() => { setGarden(archiveGarden); setView('garden'); window.setTimeout(() => { const el = document.querySelector<HTMLButtonElement>(`[data-tomb-id="${t.id}"]`); if (el) visitStone(t.id, el); }, 100); }}>Visit ↗</button>{!publicAuthor && (deleteId === t.id ? <div className="receipt-delete-confirm" role="group" aria-label="Confirm deletion"><span>Delete this memorial and its flowers and notes?</span><div><button type="button" onClick={() => { if (commit(current => current.filter(x => x.id !== t.id))) { setDeleteId(null); flash('The memorial has been removed.'); } }}>Delete memorial</button><button type="button" onClick={() => setDeleteId(null)}>Keep it</button></div></div> : <button onClick={() => setDeleteId(t.id)}>Delete</button>)}</div>
+                        <div className="receipt-memory-info"><span>{t.anonymous ? 'ANONYMOUS' : 'SHARED WITH MY NAME'}</span><div className="receipt-stats"><span>✿ Flowers: {t.flowers}</span><span>✉ Notes: {t.noteCount}</span><span>{now - t.cleanedAt >= 86400000 ? 'Needs care' : 'Clean'}</span></div>
+                          <div className="receipt-actions"><button onClick={() => { setGarden(archiveGarden); setView('garden'); window.setTimeout(() => { const el = document.querySelector<HTMLButtonElement>(`[data-tomb-id="${t.id}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'instant' }); window.requestAnimationFrame(() => visitStone(t.id, el)); } }, 100); }}>Visit ↗</button>{!publicAuthor && (deleteId === t.id ? <div className="receipt-delete-confirm" role="group" aria-label="Confirm deletion"><span>Delete this memorial and its flowers and notes?</span><div><button type="button" onClick={() => { void deleteMemorial(t.id).then(ok => { if (ok) { setDeleteId(null); } }); }}>Delete memorial</button><button type="button" onClick={() => setDeleteId(null)}>Keep it</button></div></div> : <button onClick={() => setDeleteId(t.id)}>Delete</button>)}</div>
                         </div>
                       </article>
                     ))}
@@ -926,13 +1022,35 @@ function App() {
         </main>
       )}
       {editingProfile && profile && (
-        <div className="profile-edit-overlay" onClick={() => setEditingProfile(false)}>
+        <div className="profile-edit-overlay" onClick={closeProfileEdit}>
           <section className="profile-edit-card" role="dialog" aria-modal="true" aria-label="Edit my profile" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="profile-edit-close" aria-label="Close" onClick={() => setEditingProfile(false)}>×</button>
-            <h2>A little about you</h2><label className="profile-name-label">Your name<input value={authName} maxLength={32} onChange={(e) => setAuthName(e.target.value)} /></label>
-            <div className="avatar-picker"><p>Choose a little avatar</p><div className="avatar-options">{avatarOptions.map((option) => <button key={option.id} type="button" className={"avatar-option " + (!avatarImage && avatarChoice === option.id ? "is-selected" : "")} aria-label={option.label} aria-pressed={!avatarImage && avatarChoice === option.id} onClick={() => { setAvatarChoice(option.id); setAvatarImage(""); setAvatarError(""); }}><PastelAvatar kind={option.id} /></button>)}<label className={"avatar-option avatar-upload " + (avatarImage ? "is-selected" : "")} aria-label="Upload an avatar">{avatarImage ? <PastelAvatar kind={avatarChoice} image={avatarImage} /> : <span>＋</span>}<input type="file" accept="image/*" onChange={(e) => chooseAvatarPhoto(e.target.files?.[0])} /></label></div><small>Or add a photo of your own</small>{avatarError && <small role="alert">{avatarError}</small>}</div>
-            <button type="button" className="profile-save" disabled={!authName.trim()} onClick={() => { const updated: PreviewProfile = {id: profile.id, name: authName.trim(), avatar: avatarChoice, image: avatarImage}; const author: Author = {id: profile.id || "preview-current", name: updated.name, avatar: updated.avatar, image: updated.image}; if (commit(current => current.map(t => ({ ...t, author: !t.anonymous && t.author?.id === author.id ? author : t.author, notes: t.notes.map(n => ({ ...n, author: !n.anonymous && n.author?.id === author.id ? author : n.author })) })))) { storeProfile(updated); setEditingProfile(false); } }}>Save changes ↗</button>
-            <button type="button" className="profile-signout" onClick={() => { storeProfile(null); setEditingProfile(false); setAvatarImage(""); setAuthName(""); setAuthEmail(""); setAuthPassword(""); setView("home"); }}>Sign out</button>
+            <button type="button" className="profile-edit-close" aria-label="Close" disabled={authPending} onClick={closeProfileEdit}>×</button>
+            <h2>A little about you</h2><label className="profile-name-label">Your name<input value={authName} disabled={authPending} maxLength={32} onChange={(e) => setAuthName(e.target.value)} /></label>
+            <div className="avatar-picker"><p>Choose a little avatar</p><div className="avatar-options">{avatarOptions.map((option) => <button key={option.id} type="button" className={"avatar-option " + (!avatarImage && avatarChoice === option.id ? "is-selected" : "")} aria-label={option.label} aria-pressed={!avatarImage && avatarChoice === option.id} disabled={authPending || ticketTearing} onClick={() => selectPresetAvatar(option.id)}><PastelAvatar kind={option.id} /></button>)}<label className={"avatar-option avatar-upload " + (avatarImage ? "is-selected" : "")} aria-label="Upload an avatar">{avatarImage ? <PastelAvatar kind={avatarChoice} image={avatarImage} /> : <span>＋</span>}<input type="file" accept="image/png,image/jpeg" disabled={authPending || ticketTearing} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; chooseAvatarPhoto(file); }} /></label></div><small>Or add a photo of your own</small>{avatarReading && <small role="status">Preparing photo…</small>}{avatarError && <small role="alert">{avatarError}</small>}</div>
+            <button type="button" className="profile-save" disabled={!authName.trim() || authPending || avatarReading || avatarInvalid} onClick={async () => {
+              if (!supabase || !profile.id) return;
+              setAuthPending(true); setAvatarError("");
+              try {
+                const image = await uploadAvatar(profile.id, avatarImage);
+                const { data, error } = await supabase.auth.updateUser({ data: { display_name: authName.trim(), avatar_kind: avatarChoice, avatar_url: image } });
+                if (error || !data.user) throw error;
+                const updated = profileFromUser(data.user);
+                const author: Author = { id: profile.id, name: updated.name, avatar: updated.avatar, image: updated.image };
+                setTombs(current => current.map(t => ({ ...t, author: !t.anonymous && t.author?.id === author.id ? author : t.author, notes: t.notes.map(n => ({ ...n, author: !n.anonymous && n.author?.id === author.id ? author : n.author })) })));
+                setAuthNotice(""); setEditingProfile(false);
+              } catch { setAvatarError("Could not save your profile. Please check your connection and try again."); }
+              finally { setAuthPending(false); }
+            }}>Save changes ↗</button>
+            <button type="button" className="profile-signout" disabled={authPending} onClick={async () => {
+              if (!supabase) return;
+              setAuthPending(true); setAvatarError("");
+              try {
+                const { error } = await supabase.auth.signOut({ scope: "local" });
+                if (error) throw error;
+                setEditingProfile(false); setAuthNotice(""); avatarReadVersion.current++; setAvatarReading(false); setAvatarInvalid(false); setAvatarImage(""); setAvatarChoice("flower"); setAuthName(""); setAuthEmail(""); setAuthPassword(""); setView("home");
+              } catch { setAvatarError("Could not complete sign out. Please try again."); }
+              finally { setAuthPending(false); }
+            }}>Sign out</button>
           </section>
         </div>
       )}
@@ -945,13 +1063,7 @@ function App() {
               <button type="button" onClick={() => setGardenDeleteId(null)}>Keep it</button>
               <button type="button" onClick={() => {
                 const id = gardenDeleteId;
-                if (commit(current => {
-                  if (!current.some(t => t.id === id && t.mine)) return null;
-                  return current.filter(t => t.id !== id);
-                })) {
-                  setGardenDeleteId(null);
-                  if (focused === id) closeFocus();
-                }
+                void deleteMemorial(id).then(ok => { if (ok) { setGardenDeleteId(null); if (focused === id) closeFocus(); } });
               }}>Delete memorial</button>
             </div>
           </div>
@@ -1025,13 +1137,15 @@ function App() {
               tabIndex={0}
               aria-label="Scroll through notes"
             >
-              {tomb.notes.map((letter) => (
+              {notesLoading && <p>Loading notes…</p>}
+              {notesError && <p role="alert">{notesError}</p>}
+              {!notesLoading && !notesError && tomb.notes.map((letter) => (
                 <article className="letter-card" key={letter.id}>
                   <div className="letter-card-inner">
                     <span className="eyebrow">A NOTE LEFT WITH CARE</span>
                     <p className="letter-card-message">{letter.text}</p>
                     <p className="letter-signature">— {letter.anonymous ? "Anonymous" : letter.author ? <button className="note-author" type="button" onClick={() => openPublicAuthor(letter.author!)}>{letter.author.name}</button> : letter.mine ? "You" : "A visitor"}</p>
-                    {letter.mine && (removeNoteId === letter.id ? <div className="note-remove-confirm"><span>Remove this note?</span><button type="button" onClick={() => { const remaining = tomb.notes.filter(n => n.id !== letter.id); if (update(t => ({ ...t, notes: t.notes.filter(n => n.id !== letter.id) }))) { setRemoveNoteId(null); if (remaining.length === 0) closeReading(); } }}>Remove</button><button type="button" onClick={() => setRemoveNoteId(null)}>Keep it</button></div> : <button className="letter-card-remove" onClick={() => setRemoveNoteId(letter.id)}>Remove this note</button>)}
+                    {letter.mine && (removeNoteId === letter.id ? <div className="note-remove-confirm"><span>Remove this note?</span><button type="button" disabled={interactionPending} onClick={async () => { const result = await performInteraction("remove_app_note", { p_note: letter.id }); if (result) { setRemoveNoteId(null); if (tomb.noteCount === 1) closeReading(); setMemorialVersion(v => v + 1); } }}>Remove</button><button type="button" onClick={() => setRemoveNoteId(null)}>Keep it</button></div> : <button className="letter-card-remove" onClick={() => setRemoveNoteId(letter.id)}>Remove this note</button>)}
                   </div>
                 </article>
               ))}
@@ -1063,6 +1177,7 @@ function App() {
               <span className="eyebrow">A NOTE LEFT WITH CARE</span>
               <textarea
                 aria-label="Your note"
+                maxLength={5000}
                 placeholder="Write a few words here..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -1077,13 +1192,28 @@ function App() {
               </label>
               <button
                 className="send-letter"
-                onClick={(event) => {
+                disabled={interactionPending}
+                onClick={async (event) => {
                   if (!note.trim()) { flash("Please write a little note first."); return; }
-                  const newNote = { id: Date.now(), text: note.trim(), anonymous, mine: true, author: anonymous ? undefined : currentAuthor() };
+                  const source = event.currentTarget;
+                  const text = note.trim();
+                  const signature = JSON.stringify([profile?.id, tomb.id, text, anonymous]);
+                  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(signature));
+                  const key = `note-request-${Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("")}`;
+                  let requestId = noteRequests.current[key];
+                  try { requestId ||= localStorage.getItem(key) || ""; } catch { /* Keep the retry key in memory. */ }
+                  if (!requestId) requestId = crypto.randomUUID();
+                  noteRequests.current[key] = requestId;
+                  try { localStorage.setItem(key, requestId); } catch { /* Keep the retry key in memory. */ }
+                  const result = await performInteraction("leave_app_note_once", { p_tomb: tomb.id, p_text: text, p_anonymous: anonymous, p_request: requestId });
+                  if (!result) return;
+                  delete noteRequests.current[key];
+                  try { localStorage.removeItem(key); } catch { /* No persistent retry key to remove. */ }
+                  const author = profile ? { id: profile.id || "", name: profile.name, avatar: profile.avatar, image: profile.image } : undefined;
+                  const newNote: Note = { id: Number(result), text, anonymous, mine: true, author: anonymous ? undefined : author };
+                  setTombs(current => current.map(t => t.id === tomb.id && !t.notes.some(n => n.id === newNote.id) ? { ...t, noteCount: t.noteCount + 1, notes: [...t.notes, newNote] } : t));
                   if (selected !== null) delete noteDrafts.current[selected];
-                  sendOffering("letter", event.currentTarget, () => {
-                    if (!update((t) => ({ ...t, notes: [...t.notes, newNote] }))) noteDrafts.current[selected!] = { text: newNote.text, anonymous: newNote.anonymous };
-                  });
+                  sendOffering("letter", source, () => setMemorialVersion(v => v + 1));
                   setNote(""); setAnonymous(false); setNoteOpen(false);
                 }}
               >
@@ -1101,7 +1231,7 @@ function App() {
         </div>
       )}
       <div className="demo-label">
-        A gentle prototype · saved on this device
+        Memories and care, shared together
       </div>
     </div>
   );

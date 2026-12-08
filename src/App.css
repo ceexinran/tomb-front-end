@@ -7149,3 +7149,4 @@ input:focus-visible, textarea:focus-visible { text-decoration-color: #658b76; }
 @media (max-width: 600px) {
   .garden-delete { left: calc(10% + 52.5px); top: calc(2% + 135px); font-size: 13px; }
 }
+
